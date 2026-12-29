@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { read, ready, validate, checkLinks } from './lib.mjs';
+const current=()=>[read('harness/tasks.json'),read('harness/decisions.json'),read('config/product.json')];
+const fixture=()=>{const [t,d,p]=current();return [t.map(x=>({...x,status:'todo'})),d.map(x=>({...x,status:'pending',resolution:'',source:''})),p];};
+test('current registry valid',()=>{assert.deepEqual(validate(...current()),[]);assert.deepEqual(checkLinks(),[]);});
+test('only foundation ready initially',()=>{const [t,d]=fixture();assert.deepEqual(ready(t,d).map(x=>x.id),['F00']);});
+test('no accidental coin policy drift',()=>{const a=fixture();a[2].dailyRewardCoins=20;assert.ok(validate(...a).some(e=>e.includes('dailyRewardCoins')));});
+test('detect dependency cycle',()=>{const a=fixture();a[0][0].dependsOn=['I01'];assert.ok(validate(...a).some(e=>e.includes('cycle')));});
+test('detect missing task',()=>{const a=fixture();a[0][0].dependsOn=['Z99'];assert.ok(validate(...a).some(e=>e.includes('invalid dependency')));});
+test('detect duplicate IDs',()=>{const a=fixture();a[0].push(a[0][0]);assert.ok(validate(...a).some(e=>e.includes('duplicate task')));});
+test('reject premature task completion',()=>{const a=fixture();a[0].find(x=>x.id==='G01').status='done';const e=validate(...a);assert.ok(e.some(s=>s.includes('before gates')));assert.ok(validate(...a, new URL('../scripts/',import.meta.url).pathname).some(s=>s.includes('missing evidence')));});
+test('reject approval without source',()=>{const a=fixture();a[1][0].status='approved';assert.ok(validate(...a).some(s=>s.includes('owner evidence')));});
+test('owner gate blocks even with task dependency satisfied',()=>{const [t,d]=fixture();t.find(x=>x.id==='F00').status='done';assert.ok(!ready(t,d).some(x=>x.id==='G01'));d.find(x=>x.id==='D02').status='approved';assert.ok(ready(t,d).some(x=>x.id==='G01'));});

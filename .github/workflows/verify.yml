@@ -1,0 +1,22 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm install --global npm@11.21.3
+      - run: npm ci
+      - run: npm run verify
+      - run: docker compose up -d --wait
+      - run: npm run integration
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run e2e
+      - if: always()
+        run: docker compose down

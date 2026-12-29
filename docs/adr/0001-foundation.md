@@ -1,0 +1,4 @@
+# ADR-0001: Modular monolith and explicit domain boundaries
+Status: accepted architecture direction from conversation; implementation details are defaults, not user-approved product policy.
+
+Choose one initial backend deployment and independent deterministic game/wallet libraries; PostgreSQL durable state, Redis optional acceleration, Colyseus transport. Alternatives: bespoke WebSocket implementation (more lifecycle work), microservices (distributed consistency burden), client authoritative (cheat risk). Consequences: transactional orchestration is straightforward but DB writes per turn require measurement; scaling later requires room ownership, reliable recovery and load testing. No framework package may leak into domain engines. npm workspace and Node 22+ are bootstrap choices, subject to F00 compatibility verification. Record new decisions in numbered ADRs; no silent architectural drift.

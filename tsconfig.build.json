@@ -1,0 +1,23 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "apps/server"
+    },
+    {
+      "path": "packages/contracts"
+    },
+    {
+      "path": "packages/config"
+    },
+    {
+      "path": "packages/wallet-engine"
+    },
+    {
+      "path": "packages/game-engine"
+    },
+    {
+      "path": "packages/database"
+    }
+  ]
+}

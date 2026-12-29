@@ -1,0 +1,47 @@
+[
+  {
+    "id": "D01",
+    "title": "First daily claim",
+    "status": "pending",
+    "proposal": "Allow immediate first claim on registration (100 welcome separate), or first claim after 24h?",
+    "spec": "docs/domains/wallet.md",
+    "resolution": "",
+    "source": ""
+  },
+  {
+    "id": "D02",
+    "title": "Exact classic Hokm variant",
+    "status": "pending",
+    "proposal": "Approve ruleset v1 in game spec: ace selection, deal order, scoring 1/2/3, match >=7, no redeal.",
+    "spec": "docs/domains/game.md",
+    "resolution": "",
+    "source": ""
+  },
+  {
+    "id": "D03",
+    "title": "Turn deadline, disconnect and abandonment",
+    "status": "pending",
+    "proposal": "Proposed 30s turn, 60s reconnect, deterministic fallback; choose thresholds and final forfeit/refund policy including multi-disconnect and system outage.",
+    "spec": "docs/domains/lobby.md",
+    "resolution": "",
+    "source": ""
+  },
+  {
+    "id": "D04",
+    "title": "Privacy and retention",
+    "status": "pending",
+    "proposal": "Specify PII, private game data, audit/ledger retention, account deletion and public profile fields before launch.",
+    "spec": "docs/data.md",
+    "resolution": "",
+    "source": ""
+  },
+  {
+    "id": "D05",
+    "title": "Leaderboard",
+    "status": "pending",
+    "proposal": "Proposed rank by wins, then win rate with minimum matches, then stable ID; choose timeframe, threshold and privacy fields.",
+    "spec": "docs/product.md",
+    "resolution": "",
+    "source": ""
+  }
+]

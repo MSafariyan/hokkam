@@ -1,0 +1,24 @@
+name: hokkam-dev
+services:
+  postgres:
+    image: public.ecr.aws/docker/library/postgres:17.6-alpine
+    environment:
+      POSTGRES_USER: hokkam
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: hokkam
+    ports: ["127.0.0.1::5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hokkam", "-d", "hokkam"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: public.ecr.aws/docker/library/redis:7.4.5-alpine
+    ports: ["127.0.0.1::6379"]
+    tmpfs: [/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 20

@@ -1,0 +1,23 @@
+{
+  "name": "HOKKAM",
+  "nameFa": "حکام",
+  "locale": "fa-IR",
+  "playersPerMatch": 4,
+  "teamSize": 2,
+  "welcomeCoins": 100,
+  "dailyRewardCoins": 15,
+  "dailyRewardIntervalSeconds": 86400,
+  "dailyRewardMode": "manual_claim_no_accumulation",
+  "tableEntryCoins": [
+    5,
+    10,
+    25,
+    50,
+    100
+  ],
+  "tableFeeCoins": 0,
+  "payout": "equal_winning_team",
+  "realMoney": false,
+  "cashOut": false,
+  "directTransfers": false
+}

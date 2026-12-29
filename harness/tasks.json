@@ -1,0 +1,190 @@
+[
+  {
+    "id": "F00",
+    "title": "Foundation and enforced architecture",
+    "status": "done",
+    "dependsOn": [],
+    "decisions": [],
+    "spec": "harness/tasks/F00.md"
+  },
+  {
+    "id": "I01",
+    "title": "Telegram identity and player onboarding",
+    "status": "todo",
+    "dependsOn": [
+      "F00"
+    ],
+    "decisions": [],
+    "spec": "harness/tasks/I01.md"
+  },
+  {
+    "id": "W01",
+    "title": "Pure wallet engine",
+    "status": "todo",
+    "dependsOn": [
+      "F00"
+    ],
+    "decisions": [],
+    "spec": "harness/tasks/W01.md"
+  },
+  {
+    "id": "W02",
+    "title": "Persistent wallet and welcome grant",
+    "status": "todo",
+    "dependsOn": [
+      "I01",
+      "W01"
+    ],
+    "decisions": [],
+    "spec": "harness/tasks/W02.md"
+  },
+  {
+    "id": "W03",
+    "title": "Daily claim",
+    "status": "todo",
+    "dependsOn": [
+      "W02"
+    ],
+    "decisions": [
+      "D01"
+    ],
+    "spec": "harness/tasks/W03.md"
+  },
+  {
+    "id": "G01",
+    "title": "Core cards and rules",
+    "status": "todo",
+    "dependsOn": [
+      "F00"
+    ],
+    "decisions": [
+      "D02"
+    ],
+    "spec": "harness/tasks/G01.md"
+  },
+  {
+    "id": "G02",
+    "title": "Match state machine and projections",
+    "status": "todo",
+    "dependsOn": [
+      "G01"
+    ],
+    "decisions": [
+      "D02"
+    ],
+    "spec": "harness/tasks/G02.md"
+  },
+  {
+    "id": "L01",
+    "title": "Lobby and matchmaking",
+    "status": "todo",
+    "dependsOn": [
+      "W02",
+      "F00"
+    ],
+    "decisions": [],
+    "spec": "harness/tasks/L01.md"
+  },
+  {
+    "id": "M01",
+    "title": "Realtime authoritative play",
+    "status": "todo",
+    "dependsOn": [
+      "L01",
+      "G02",
+      "I01"
+    ],
+    "decisions": [],
+    "spec": "harness/tasks/M01.md"
+  },
+  {
+    "id": "M02",
+    "title": "Settlement and recovery",
+    "status": "todo",
+    "dependsOn": [
+      "M01",
+      "W02"
+    ],
+    "decisions": [
+      "D03"
+    ],
+    "spec": "harness/tasks/M02.md"
+  },
+  {
+    "id": "I02",
+    "title": "Telegram integration",
+    "status": "todo",
+    "dependsOn": [
+      "I01",
+      "W02"
+    ],
+    "decisions": [],
+    "spec": "harness/tasks/I02.md"
+  },
+  {
+    "id": "U01",
+    "title": "Lobby and wallet UI",
+    "status": "todo",
+    "dependsOn": [
+      "W03",
+      "L01",
+      "I02"
+    ],
+    "decisions": [],
+    "spec": "harness/tasks/U01.md"
+  },
+  {
+    "id": "U02",
+    "title": "Game and result UI",
+    "status": "todo",
+    "dependsOn": [
+      "U01",
+      "M02"
+    ],
+    "decisions": [],
+    "spec": "harness/tasks/U02.md"
+  },
+  {
+    "id": "R01",
+    "title": "History and leaderboard",
+    "status": "todo",
+    "dependsOn": [
+      "M02"
+    ],
+    "decisions": [
+      "D05",
+      "D04"
+    ],
+    "spec": "harness/tasks/R01.md"
+  },
+  {
+    "id": "S01",
+    "title": "Security and abuse review",
+    "status": "todo",
+    "dependsOn": [
+      "M02",
+      "U02",
+      "R01"
+    ],
+    "decisions": [
+      "D04"
+    ],
+    "spec": "harness/tasks/S01.md"
+  },
+  {
+    "id": "P01",
+    "title": "Production readiness",
+    "status": "todo",
+    "dependsOn": [
+      "S01"
+    ],
+    "decisions": [
+      "D01",
+      "D02",
+      "D03",
+      "D04",
+      "D05"
+    ],
+    "spec": "harness/tasks/P01.md"
+  }
+]

@@ -1,0 +1,10 @@
+# Agent workflow
+1. Inspect git status/diff and scoped AGENTS.md. Run `npm run verify` and `npm run task:next`; select one ready task (all dependencies done, all listed decisions approved). If none, report blockers. Do not autonomously mark decisions approved.
+2. Read task spec and linked normative sources. For nontrivial work create `harness/plans/<ID>.md` from template; list scope, files, test commands, rollback risks and acceptance mapping. Keep plan updated; preserve context in repo rather than chat.
+3. Set task in_progress only when actually starting; work in small vertical increments. Use red-green-refactor where appropriate. If blocked set blocked and explain in evidence; resume only once resolved. Do not run competing tasks that mutate same files without explicit coordination.
+4. Execute actual gates; review diff, check privacy/ledger invariants, review architecture. On failures fix root cause rather than disabling tests. Any missing tool/network/service: capture exact command, error and impact; do not mark done if required verification unavailable.
+5. Save `harness/evidence/<ID>.md` with commands, results, acceptance checklist, known risks, relevant files and decisions. Update docs/ADR if behavior changed, then status done, run verify again. No commit/push/deploy unless authorized.
+6. Report next eligible task and blockers. On repeat defects add a regression test/check and improve docs. For maintenance, inspect stale docs, dependency violations, flaky tests and unused code; propose scoped tasks, never mass rewrite.
+
+## State and approvals
+`tasks.json` is authoritative, statuses todo/in_progress/blocked/done. `decisions.json` holds pending/approved gates. To approve, capture explicit owner decision, source and exact resolution, update corresponding specification/config and add tests. Do not treat proposals or this workflow as owner consent. The validator checks structure and dependencies, not human truthfulness or quality of evidence. Existing completed work cannot be claimed from a plan alone.
