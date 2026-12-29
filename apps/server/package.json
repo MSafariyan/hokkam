@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "hono": "^4.11.0"
+    "@hokkam/database": "^0.0.0",
+    "hono": "^4.11.0",
+    "@hokkam/config": "0.0.0",
+    "@hokkam/wallet-engine": "0.0.0"
   }
 }

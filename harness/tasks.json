@@ -10,7 +10,7 @@
   {
     "id": "I01",
     "title": "Telegram identity and player onboarding",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "F00"
     ],
@@ -20,7 +20,7 @@
   {
     "id": "W01",
     "title": "Pure wallet engine",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "F00"
     ],
@@ -30,7 +30,7 @@
   {
     "id": "W02",
     "title": "Persistent wallet and welcome grant",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "I01",
       "W01"
@@ -41,7 +41,7 @@
   {
     "id": "W03",
     "title": "Daily claim",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "W02"
     ],
@@ -77,7 +77,7 @@
   {
     "id": "L01",
     "title": "Lobby and matchmaking",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "W02",
       "F00"

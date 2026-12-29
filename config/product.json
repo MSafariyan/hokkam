@@ -19,5 +19,6 @@
   "payout": "equal_winning_team",
   "realMoney": false,
   "cashOut": false,
-  "directTransfers": false
+  "directTransfers": false,
+  "firstDailyClaimDelaySeconds": 86400
 }

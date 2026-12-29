@@ -1,6 +1,6 @@
 # HOKKAM | حکام
 
-Foundation for a Persian Telegram Mini App. The React shell and Hono liveness route are smoke targets. Gameplay, onboarding, wallet and persistence remain in the task queue.
+Foundation for a Persian Telegram Mini App. The React shell and Hono liveness route are smoke targets. Internal Telegram verification, session issuance and the one-time welcome grant share a PostgreSQL transaction. The public onboarding route and gameplay are not exposed.
 
 ## Local setup
 
@@ -28,13 +28,13 @@ docker compose down
 
 For installed Edge on Windows, skip the Chromium download and run `$env:PW_CHANNEL='msedge'; npm run e2e` in PowerShell. Playwright starts its own loopback preview on port 4173.
 
-Compose uses disposable memory-backed data and synthetic local settings. Stopping the containers discards their data. Inspect random loopback ports with `docker compose port postgres 5432` and `docker compose port redis 6379`. Integration runs SQL and PING in these containers. No .env file, Telegram credentials or mock identity required.
+Compose uses disposable memory-backed data and synthetic local settings. Stopping the containers discards their data. Inspect random loopback ports with `docker compose port postgres 5432` and `docker compose port redis 6379`. Integration probes both services and runs identity and wallet tests against fresh databases created in the Compose PostgreSQL container. It checks the wallet migration on both fresh databases and existing identity data. Stop Compose after testing to discard the temporary databases. No .env file, Telegram credentials or mock identity required.
 
 ## Repository guide
 
 - [Agent instructions](AGENTS.md) and [documentation](docs/index.md)
 - [Task registry](harness/tasks.json) and [owner gates](harness/decisions.json)
 - [Workflow](harness/WORKFLOW.md) and [quality gates](harness/QUALITY.md)
-- [F00 evidence](harness/evidence/F00.md)
+- [F00 evidence](harness/evidence/F00.md) and [identity design](docs/domains/identity.md)
 
 Local checks do not establish GitHub CI or production readiness.

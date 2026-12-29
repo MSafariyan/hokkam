@@ -2,11 +2,11 @@
   {
     "id": "D01",
     "title": "First daily claim",
-    "status": "pending",
+    "status": "approved",
     "proposal": "Allow immediate first claim on registration (100 welcome separate), or first claim after 24h?",
     "spec": "docs/domains/wallet.md",
-    "resolution": "",
-    "source": ""
+    "resolution": "First daily claim becomes eligible 86400 seconds after registration. Subsequent claims use a rolling 86400-second interval.",
+    "source": "Owner selected B in conversation"
   },
   {
     "id": "D02",

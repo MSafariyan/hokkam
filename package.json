@@ -18,12 +18,13 @@
     "lint": "eslint apps packages tests scripts *.ts *.mjs",
     "format": "prettier --write apps/*/src/**/*.{ts,tsx} packages/*/src/**/*.ts tests scripts/boundaries.mjs scripts/services.mjs *.ts *.mjs",
     "format:check": "prettier --check apps/*/src/**/*.{ts,tsx} packages/*/src/**/*.ts tests scripts/boundaries.mjs scripts/services.mjs *.ts *.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -b packages/database packages/config packages/wallet-engine && tsc --noEmit",
     "boundaries": "node scripts/boundaries.mjs",
-    "test": "vitest run tests/unit",
+    "test": "vitest run tests/unit --coverage",
     "build": "tsc -b tsconfig.build.json && vite build apps/mini-app",
-    "integration": "node scripts/services.mjs",
-    "e2e": "playwright test"
+    "integration": "node scripts/services.mjs && tsc -b packages/database packages/config packages/wallet-engine && vitest run tests/integration",
+    "e2e": "playwright test",
+    "test:wallet": "vitest run tests/unit/wallet.test.ts --coverage"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -31,7 +32,9 @@
     "@types/node": "^22.19.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.17.0",
+    "fast-check": "^4.11.1",
     "globals": "^16.5.0",
     "prettier": "^3.7.0",
     "typescript": "~5.9.3",

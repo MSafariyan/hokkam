@@ -7,6 +7,17 @@
     "tsBuildInfoFile": "dist/build.tsbuildinfo",
     "allowJs": false
   },
+  "references": [
+    {
+      "path": "../../packages/database"
+    },
+    {
+      "path": "../../packages/config"
+    },
+    {
+      "path": "../../packages/wallet-engine"
+    }
+  ],
   "include": [
     "src/**/*.ts"
   ],

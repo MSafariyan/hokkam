@@ -14,7 +14,8 @@
     "jsx": "react-jsx",
     "types": ["node"],
     "skipLibCheck": true,
-    "allowJs": true
+    "allowJs": true,
+    "resolveJsonModule": true
   },
   "include": ["apps/*/src", "packages/*/src", "tests", "*.ts"]
 }

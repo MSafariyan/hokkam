@@ -28,7 +28,7 @@ export function validate(tasks, decisions, product, base=root) {
   const visiting=new Set(),visited=new Set();
   function dfs(id){if(visiting.has(id)){fail('cycle '+id);return;}if(visited.has(id))return;visiting.add(id);for(const d of tasks.find(t=>t.id===id)?.dependsOn??[])dfs(d);visiting.delete(id);visited.add(id);}
   for(const t of tasks)dfs(t.id);
-  const expected={name:'HOKKAM',nameFa:'حکام',playersPerMatch:4,teamSize:2,welcomeCoins:100,dailyRewardCoins:15,dailyRewardIntervalSeconds:86400,dailyRewardMode:'manual_claim_no_accumulation',tableEntryCoins:[5,10,25,50,100],tableFeeCoins:0,payout:'equal_winning_team',realMoney:false,cashOut:false,directTransfers:false};
+  const expected={name:'HOKKAM',nameFa:'حکام',playersPerMatch:4,teamSize:2,welcomeCoins:100,dailyRewardCoins:15,firstDailyClaimDelaySeconds:86400,dailyRewardIntervalSeconds:86400,dailyRewardMode:'manual_claim_no_accumulation',tableEntryCoins:[5,10,25,50,100],tableFeeCoins:0,payout:'equal_winning_team',realMoney:false,cashOut:false,directTransfers:false};
   for(const [k,v] of Object.entries(expected))if(JSON.stringify(product[k])!==JSON.stringify(v))fail('approved product constant changed: '+k+' (requires explicit owner decision and updated guard)');
   return errors;
 }
