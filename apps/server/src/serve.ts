@@ -20,6 +20,7 @@ import { prepareWallet } from "./wallet.js";
 import { historyRoutes, historyService } from "./history.js";
 import { rateLimiter } from "./rate-limit.js";
 import type { TechnicalEvent } from "@hokkam/database";
+import { telemetry } from "./telemetry.js";
 
 const {
   DATABASE_URL,
@@ -82,6 +83,37 @@ if (TELEGRAM_WEBHOOK_SECRET && TELEGRAM_MINI_APP_URL) {
   );
 }
 const port = Number(process.env.PORT ?? 3000);
+if (!Number.isInteger(port) || port < 0 || port > 65535)
+  throw new Error("Invalid listener configuration");
+let ledgerHealthy = false;
+let draining = false;
+app.get("/ready", async (c) => {
+  c.header("Cache-Control", "no-store");
+  if (draining || !ledgerHealthy || !LOBBY_INVITE_SECRET)
+    return c.json({ status: "unavailable" }, 503);
+  try {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        db.readiness(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Timeout")), 2000);
+          timer.unref();
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+    return c.json({ status: "ready" });
+  } catch {
+    return c.json({ status: "unavailable" }, 503);
+  }
+});
+if (process.env.LOCAL_READINESS_METRICS === "1")
+  app.get("/metrics", (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json(telemetry.snapshot());
+  });
 const httpGlobal = rateLimiter(6000, 60000, 1);
 const httpClient = rateLimiter(180, 60000, 4096);
 const exchangeClient = rateLimiter(20, 60000, 4096);
@@ -152,11 +184,15 @@ const matches = matchService(db);
 await matches.sweep(true);
 const checkLedger = async () => {
   const discrepancies = await db.reconcile();
+  ledgerHealthy = discrepancies.length === 0;
   if (discrepancies.length) report("LEDGER_DRIFT");
 };
 await checkLedger();
 const reconciliationTimer = setInterval(() => {
-  void checkLedger().catch(() => report("LEDGER_UNAVAILABLE"));
+  void checkLedger().catch(() => {
+    ledgerHealthy = false;
+    report("LEDGER_UNAVAILABLE");
+  });
 }, 60_000);
 reconciliationTimer.unref();
 let sweeping = false;
@@ -182,9 +218,14 @@ const logRetentionTimer = setInterval(() => {
 logRetentionTimer.unref();
 realtime.define("match", matchRoom(matches, identity)).filterBy(["matchId"]);
 await realtime.serverless();
-server.listen(port, "127.0.0.1");
+server.listen(port, "127.0.0.1", () => {
+  const address = server.address();
+  if (address && typeof address !== "string")
+    process.send?.({ port: address.port });
+});
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
+    draining = true;
     if (expiryTimer) clearInterval(expiryTimer);
     clearInterval(matchTimer);
     clearInterval(reconciliationTimer);

@@ -16,6 +16,7 @@ Status: baseline design, not verified application behavior.
 | [telegram-local.md](telegram-local.md) | local Telegram setup and device checks |
 | [security.md](security.md) | threat model |
 | [operations.md](operations.md) | testing, local setup, release, observability |
+| [release-runbook.md](release-runbook.md) | local readiness drill, release gates and rollback |
 | [adr/0001-foundation.md](adr/0001-foundation.md) | architecture decisions |
 | [../harness/decisions.json](../harness/decisions.json) | unresolved owner gates |
 | [../harness/QUALITY.md](../harness/QUALITY.md) | required gates |

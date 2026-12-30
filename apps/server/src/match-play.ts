@@ -8,6 +8,7 @@ import {
 } from "@hokkam/game-engine";
 import type { matchService } from "./match-service.js";
 import { rateLimiter } from "./rate-limit.js";
+import { telemetry } from "./telemetry.js";
 
 type Actor = { playerId: string; matchId: string; generation: string };
 type Service = ReturnType<typeof matchService>;
@@ -94,6 +95,7 @@ export function matchRoom(
         if (!result.ok) throw new ServerError(403, "FORBIDDEN");
         for (const peer of this.clients) {
           if (this.actors.get(peer.sessionId)?.playerId === actor.playerId) {
+            telemetry.reconnect();
             this.actors.delete(peer.sessionId);
             peer.leave(4000);
           }
@@ -182,12 +184,14 @@ export function matchRoom(
           client.send("error", { code: "INVALID_INPUT", retryable: false });
           return;
         }
+        const started = performance.now();
         const result = await service.command(
           this.matchId,
           actor.playerId,
           actor.generation,
           cmd,
         );
+        telemetry.command(performance.now() - started, result.ok);
         if (!result.ok) {
           client.send("error", {
             commandId: cmd.commandId,
@@ -206,6 +210,7 @@ export function matchRoom(
         if (result.duplicate) await this.sendSnapshot(client, result.state);
       })
         .catch((error) => {
+          telemetry.failure();
           const code = failure(error);
           client.send("error", {
             code,

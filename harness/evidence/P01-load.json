@@ -1,0 +1,60 @@
+{
+  "rooms": 25,
+  "sockets": 100,
+  "acceptedAcks": 25,
+  "p50Ms": 64,
+  "p95Ms": 77,
+  "maxMs": 79,
+  "metrics": {
+    "commands": 25,
+    "rejected": 0,
+    "sessionReplacements": 0,
+    "failures": 0,
+    "commandLatencyMs": [
+      {
+        "le": 10,
+        "count": 0
+      },
+      {
+        "le": 25,
+        "count": 0
+      },
+      {
+        "le": 50,
+        "count": 5
+      },
+      {
+        "le": 100,
+        "count": 25
+      },
+      {
+        "le": 250,
+        "count": 25
+      },
+      {
+        "le": 500,
+        "count": 25
+      },
+      {
+        "le": 1000,
+        "count": 25
+      },
+      {
+        "le": "infinity",
+        "count": 25
+      }
+    ]
+  },
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.26300",
+    "cpus": 12,
+    "memoryGiB": 16,
+    "node": "v24.24.0"
+  },
+  "recovery": "passed",
+  "redisLoss": "passed",
+  "postgresOutage": "passed",
+  "restore": "passed",
+  "reconciliation": "passed"
+}

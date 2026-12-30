@@ -363,11 +363,11 @@
 }
 .played-card.top {
   left: 50%;
-  top: 38%;
+  top: 39%;
 }
 .played-card.bottom {
   left: 50%;
-  top: 62%;
+  top: 57%;
 }
 .played-card.left {
   left: 36%;
@@ -376,6 +376,16 @@
 .played-card.right {
   left: 64%;
   top: 50%;
+}
+@media (max-width: 420px) {
+  .hakem-mark {
+    top: -18px;
+    height: 21px;
+    width: 56px;
+  }
+  .hakem-mark span {
+    font-size: 16px;
+  }
 }
 .score-strip {
   background: linear-gradient(110deg, #233b2c, var(--surface), #233b2c);

@@ -43,5 +43,47 @@
     "spec": "docs/product.md",
     "resolution": "All-time leaderboard ranked by total wins, then win rate, then stable internal ID. Require at least 10 completed matches. Show display name, rank and wins.",
     "source": "Owner selected D05: A in conversation"
+  },
+  {
+    "id": "D06",
+    "title": "Admin authorization and rewards",
+    "status": "pending",
+    "proposal": "Confirm role permissions, active-session ban handling and supported reward types and caps.",
+    "spec": "docs/PRODUCT-DECISIONS.md"
+  },
+  {
+    "id": "D07",
+    "title": "Support ticket lifecycle",
+    "status": "pending",
+    "proposal": "Confirm ticket states, reopening and staff workflow.",
+    "spec": "docs/PRODUCT-DECISIONS.md"
+  },
+  {
+    "id": "D08",
+    "title": "Achievement eligibility",
+    "status": "pending",
+    "proposal": "Resolve A10 safe replacement, A16 ranking threshold and mode eligibility.",
+    "spec": "docs/PRODUCT-DECISIONS.md"
+  },
+  {
+    "id": "D09",
+    "title": "Duplicate challenge scoring",
+    "status": "pending",
+    "proposal": "Confirm scoring, comparable cohorts and official attempt policy details.",
+    "spec": "docs/PRODUCT-DECISIONS.md"
+  },
+  {
+    "id": "D10",
+    "title": "Background audio assets",
+    "status": "pending",
+    "proposal": "Provide authorized game-use audio files and confirm selected demo.",
+    "spec": "docs/PRODUCT-DECISIONS.md"
+  },
+  {
+    "id": "D11",
+    "title": "Collection scope",
+    "status": "pending",
+    "proposal": "Define items, acquisition, rarity and economy integration.",
+    "spec": "docs/PRODUCT-DECISIONS.md"
   }
 ]

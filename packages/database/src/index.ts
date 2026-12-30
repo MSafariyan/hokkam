@@ -28,6 +28,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
+import { sql } from "drizzle-orm";
 import {
   technicalLog,
   pruneTechnicalLogs,
@@ -71,6 +72,11 @@ export function openIdentityDatabase(url: string) {
   const client = postgres(url, { onnotice: () => {} });
   const db = drizzle(client);
   return {
+    async readiness() {
+      await db.execute(sql`SELECT 1 FROM technical_logs LIMIT 0`);
+      await db.execute(sql`SELECT 1 FROM match_settlements LIMIT 0`);
+      return true;
+    },
     technicalLog: (event: TechnicalEvent) => technicalLog(db, event),
     pruneTechnicalLogs: () => pruneTechnicalLogs(db),
     repeatedPublicPartners: (minimum: number) =>

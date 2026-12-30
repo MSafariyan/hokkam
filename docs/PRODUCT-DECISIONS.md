@@ -255,3 +255,19 @@ The collection's content/acquisition details are deliberately deferred. Exact re
 Other palace-themed labels were brainstormed but remain unapproved as of this writing: «آپادانا» for the main lobby, «خزانه» for collection/in-game assets, and «دیوان» for the admin panel. Only «دربار», «تالار افتخارات» and «چاپارخانه» have been explicitly selected so far. The owner explicitly chose to keep the settings label as the ordinary, clear «تنظیمات» for now; proposals such as «آیین دربار», «فرمان‌خانه» and «تدبیر» are not selected. Do not force historical labels onto every menu.
 
 The owner expects this document to evolve rather than lose detail. For new feedback record the exact requested behavior, its reason, current versus expected behavior when it is a bug, and realistic acceptance criteria. Preserve all prior approved requirements unless the owner changes them. Implement one eligible stage at a time through the existing roadmap and verification harness.
+
+## 12. Owner-approved implementation priority (2026-12-30)
+
+This section supersedes earlier sequencing recommendations, not the detailed requirements or acceptance criteria elsewhere in this document. P01 is in progress; complete and verify the current milestone without starting a live deployment or migration. Immediately afterward, prioritize the visual foundation: the original selected concept 01 logo and app icon, typography (Estedad and Lalezar), midnight-navy and antique-gold brand palette, and reusable accessible Design System, including semantic tokens, component states and responsive RTL verification. This is a foundation for subsequent UI work, not an optional late-stage polish task.
+
+The very next feature milestone after the Design System must be the secure Admin Panel, including role-based permission enforcement, player management, ban/unban with reason and auditable history, and authorized manual in-game rewards with atomic/idempotent ledger entries. Basic player profile (Darbar) and support ticketing (Chaparkhaneh) follow as core work, subject to confirmed dependencies and outstanding owner decisions.
+
+The full Achievement system and Hall of Honors, background music, Hokkam Puzzle, and duplicate-deal challenge (Nabard-e Hamdast) belong to the very last/lowest priority group; they must not interrupt the core delivery or visual foundation and Admin Panel. All their existing detailed requirements remain preserved for later implementation. Collection remains deferred until its scope is decided. Update the actual harness roadmap to reflect this order after P01 and before selecting the next feature milestone.
+
+### S01 evidence and P01 status
+
+S01 completed: documentation sync d17bee7 and security review e54c093 pushed to origin/master. Reported checks: 12 harness, 49 unit, 29 integration, 9 browser E2E, four-client/history gameplay, build/lint/types passed; offline dependency audit reported zero findings. Real Telegram device tests, fresh online dependency audit, and production infrastructure checks remain pending. P01 has started; no deployment or live migration authorized.
+
+### Deferred background music decision
+
+Owner initially selected Civilization VI Persia Industrial (https://www.youtube.com/watch?v=uLj1zqDS-3M) and Civilization VII Persia Antiquity (https://www.youtube.com/watch?v=a0iph_JOf_4) as mood references, then specifically selected the Morgh-e Sahar / Civilization V Darius Peace Theme (https://www.youtube.com/watch?v=4cwOD8KvG-E). The owner will provide audio files. Do not fetch or reconstruct protected tracks; use only owner-provided authorized audio with appropriate game-use rights. The original demo has not been selected. When this late milestone is eligible, implement independent volume/mute, seamless supported looping and mobile/autoplay/reconnection behavior without interfering with gameplay; verify asset provenance and rights.

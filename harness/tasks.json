@@ -174,7 +174,7 @@
   {
     "id": "P01",
     "title": "Production readiness",
-    "status": "todo",
+    "status": "blocked",
     "dependsOn": [
       "S01"
     ],
@@ -186,5 +186,131 @@
       "D05"
     ],
     "spec": "harness/tasks/P01.md"
+  },
+  {
+    "id": "V01",
+    "title": "Design system and original logo",
+    "status": "todo",
+    "dependsOn": [
+      "P01"
+    ],
+    "decisions": [],
+    "spec": "harness/tasks/V01.md"
+  },
+  {
+    "id": "A01",
+    "title": "Secure admin panel",
+    "status": "todo",
+    "dependsOn": [
+      "V01"
+    ],
+    "decisions": [
+      "D06"
+    ],
+    "spec": "harness/tasks/A01.md"
+  },
+  {
+    "id": "P02",
+    "title": "Darbar player profile",
+    "status": "todo",
+    "dependsOn": [
+      "A01",
+      "R01"
+    ],
+    "decisions": [],
+    "spec": "harness/tasks/P02.md"
+  },
+  {
+    "id": "T01",
+    "title": "Chaparkhaneh support tickets",
+    "status": "todo",
+    "dependsOn": [
+      "A01"
+    ],
+    "decisions": [
+      "D07"
+    ],
+    "spec": "harness/tasks/T01.md"
+  },
+  {
+    "id": "V02",
+    "title": "Final visual art direction",
+    "status": "todo",
+    "dependsOn": [
+      "V01",
+      "U02"
+    ],
+    "decisions": [],
+    "spec": "harness/tasks/V02.md"
+  },
+  {
+    "id": "H01",
+    "title": "Achievements and Hall of Honors",
+    "status": "todo",
+    "dependsOn": [
+      "P02",
+      "T01",
+      "V02"
+    ],
+    "decisions": [
+      "D08"
+    ],
+    "spec": "harness/tasks/H01.md"
+  },
+  {
+    "id": "Q01",
+    "title": "Hokkam Puzzle",
+    "status": "todo",
+    "dependsOn": [
+      "P02",
+      "T01",
+      "V02",
+      "M02"
+    ],
+    "decisions": [],
+    "spec": "harness/tasks/Q01.md"
+  },
+  {
+    "id": "C01",
+    "title": "Duplicate-deal challenge",
+    "status": "todo",
+    "dependsOn": [
+      "P02",
+      "T01",
+      "V02",
+      "M02",
+      "R01"
+    ],
+    "decisions": [
+      "D09"
+    ],
+    "spec": "harness/tasks/C01.md"
+  },
+  {
+    "id": "M03",
+    "title": "Background music",
+    "status": "todo",
+    "dependsOn": [
+      "P02",
+      "T01",
+      "V02"
+    ],
+    "decisions": [
+      "D10"
+    ],
+    "spec": "harness/tasks/M03.md"
+  },
+  {
+    "id": "C02",
+    "title": "Collection placeholder",
+    "status": "todo",
+    "dependsOn": [
+      "P02",
+      "V01"
+    ],
+    "decisions": [
+      "D11"
+    ],
+    "spec": "harness/tasks/C02.md"
   }
 ]
