@@ -23,10 +23,17 @@ test("history details and ranking render on mobile and desktop", async () => {
     fixture.create();
     await db.migrate();
     const identity = identityService(db, testToken, () => epoch * 1000);
-    const lobby = lobbyService(db, identity, Buffer.alloc(32, 9), {
-      publicTtlMs: 120000,
-      privateTtlMs: 1800000,
-    });
+    const lobby = lobbyService(
+      db,
+      identity,
+      Buffer.alloc(32, 9),
+      {
+        publicTtlMs: 120000,
+        privateTtlMs: 1800000,
+      },
+      Date.now,
+      (players) => players,
+    );
     const matches = matchService(db);
     const group = [];
     for (let i = 0; i < 4; i++)

@@ -7,6 +7,7 @@ import {
   type MatchState,
 } from "@hokkam/game-engine";
 import type { matchService } from "./match-service.js";
+import { rateLimiter } from "./rate-limit.js";
 
 type Actor = { playerId: string; matchId: string; generation: string };
 type Service = ReturnType<typeof matchService>;
@@ -26,6 +27,9 @@ export function matchRoom(
   service: Service,
   identity: { authenticate(token: unknown): Promise<{ playerId: string }> },
 ): new () => Room {
+  const authGlobal = rateLimiter(600, 60000, 1);
+  const authPlayer = rateLimiter(30, 60000, 4096);
+  const commandPlayer = rateLimiter(20, 1000, 4096);
   return class MatchRoom extends Room {
     private matchId = "";
     private queue: Promise<void> = Promise.resolve();
@@ -37,12 +41,15 @@ export function matchRoom(
       token: string,
       options: { matchId?: unknown },
     ) {
+      if (!authGlobal("all")) throw new ServerError(429, "RATE_LIMITED");
       try {
         if (!isUuid(options?.matchId)) throw new Error("FORBIDDEN");
         const { playerId } = await identity.authenticate(token);
+        if (!authPlayer(playerId)) throw new ServerError(429, "RATE_LIMITED");
         await service.load(options.matchId, playerId);
         return { playerId, matchId: options.matchId };
-      } catch {
+      } catch (error) {
+        if (error instanceof ServerError && error.code === 429) throw error;
         throw new ServerError(401, "UNAUTHENTICATED");
       }
     }
@@ -143,12 +150,18 @@ export function matchRoom(
     }
     private enqueue(client: Client, raw: unknown, resync = false) {
       const now = Date.now();
+      const actor = this.actors.get(client.sessionId);
+      if (!actor) return;
       let rate = this.rates.get(client.sessionId);
       if (!rate || now - rate.since >= 1000) {
         rate = { since: now, count: 0 };
         this.rates.set(client.sessionId, rate);
       }
-      if (++rate.count > 20 || this.pending >= 80) {
+      if (
+        ++rate.count > 20 ||
+        !commandPlayer(actor.playerId, now) ||
+        this.pending >= 80
+      ) {
         client.send("error", { code: "RATE_LIMITED", retryable: true });
         return;
       }

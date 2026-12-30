@@ -28,6 +28,13 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
+import {
+  technicalLog,
+  pruneTechnicalLogs,
+  repeatedPublicPartners,
+  type TechnicalEvent,
+} from "./security.js";
+export type { TechnicalEvent } from "./security.js";
 
 const players = pgTable("players", {
   id: uuid().defaultRandom().primaryKey(),
@@ -64,6 +71,10 @@ export function openIdentityDatabase(url: string) {
   const client = postgres(url, { onnotice: () => {} });
   const db = drizzle(client);
   return {
+    technicalLog: (event: TechnicalEvent) => technicalLog(db, event),
+    pruneTechnicalLogs: () => pruneTechnicalLogs(db),
+    repeatedPublicPartners: (minimum: number) =>
+      repeatedPublicPartners(db, minimum),
     historyWindow: () => historyWindow(db),
     matchHistory: (actor: string, window: Parameters<typeof matchHistory>[2]) =>
       matchHistory(db, actor, window),

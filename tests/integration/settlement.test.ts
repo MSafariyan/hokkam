@@ -149,7 +149,7 @@ test("terminal rollback, concurrent duplicate and replay after lost response", a
     expect(settlements(m.matchId)).toBe(1);
     expect(balance("escrow:" + m.matchId)).toBe(0);
     for (let i = 0; i < 4; i++)
-      expect(balance("available:" + m.ids[i])).toBe(
+      expect(balance("available:" + m.state.players[i]!.playerId)).toBe(
         i % 2 === m.winner ? 105 : 95,
       );
     expect(await db.reconcile()).toEqual([]);
@@ -170,7 +170,7 @@ test("refund racing a win produces exactly one terminal ledger effect", async ()
   );
   expect(["WIN", "REFUND"]).toContain(outcome);
   for (let i = 0; i < 4; i++)
-    expect(balance("available:" + m.ids[i])).toBe(
+    expect(balance("available:" + m.state.players[i]!.playerId)).toBe(
       outcome === "REFUND" ? 100 : i % 2 === m.winner ? 105 : 95,
     );
   await service.refundUnrecoverable(m.matchId);

@@ -117,7 +117,13 @@ export function lobbyRoutes(
   routes.post("/lobby/command", async (c) => {
     try {
       const input = await body(c.req.raw);
-      if (!isLobbyCommand(input.intent)) throw new Error("INVALID_INPUT");
+      if (
+        Object.keys(input).some(
+          (key) => !["commandId", "intent"].includes(key),
+        ) ||
+        !isLobbyCommand(input.intent)
+      )
+        throw new Error("INVALID_INPUT");
       return c.json(
         await lobby.execute(
           token(c.req.header("authorization")),

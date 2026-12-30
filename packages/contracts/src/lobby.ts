@@ -30,10 +30,14 @@ export type LobbyCommand =
 
 export function isLobbyCommand(value: unknown): value is LobbyCommand {
   if (!value || typeof value !== "object" || !("kind" in value)) return false;
+  const keys = Object.keys(value);
+  const only = (...allowed: string[]) =>
+    keys.every((key) => allowed.includes(key));
   switch (value.kind) {
     case "join":
     case "create":
       return (
+        only("kind", "tier") &&
         "tier" in value &&
         typeof value.tier === "number" &&
         Number.isSafeInteger(value.tier) &&
@@ -41,12 +45,14 @@ export function isLobbyCommand(value: unknown): value is LobbyCommand {
       );
     case "invite":
       return (
+        only("kind", "inviteToken") &&
         "inviteToken" in value &&
         typeof value.inviteToken === "string" &&
         /^[a-f0-9]{64}$/.test(value.inviteToken)
       );
     case "leave":
       return (
+        only("kind", "roomId") &&
         "roomId" in value &&
         typeof value.roomId === "string" &&
         /^[a-f0-9-]{36}$/i.test(value.roomId)

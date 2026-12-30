@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomInt, randomUUID } from "node:crypto";
 import { productConfig } from "@hokkam/config";
 import { type IdentityDatabase, type LobbyIntent } from "@hokkam/database";
 import { prepareWallet } from "./wallet.js";
@@ -17,6 +17,16 @@ export function lobbyService(
   inviteSecret: Buffer,
   limits: { publicTtlMs: number; privateTtlMs: number },
   clock = Date.now,
+  orderPublicSeats: (players: readonly string[]) => readonly string[] = (
+    players,
+  ) => {
+    const ordered = [...players];
+    for (let i = ordered.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      [ordered[i], ordered[j]] = [ordered[j]!, ordered[i]!];
+    }
+    return ordered;
+  },
 ) {
   if (inviteSecret.length < 32) throw new Error("Missing invite key");
   const invite = (id: string) =>
@@ -101,6 +111,7 @@ export function lobbyService(
         limits.privateTtlMs,
         prepareWallet,
         fingerprint,
+        orderPublicSeats,
       );
       return input.kind === "create"
         ? { ...result, inviteToken: invite(result.roomId) }

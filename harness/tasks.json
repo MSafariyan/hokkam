@@ -160,7 +160,7 @@
   {
     "id": "S01",
     "title": "Security and abuse review",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "M02",
       "U02",

@@ -18,6 +18,8 @@ import { rewardService } from "./rewards.js";
 import { lobbyRoutes } from "./lobby-routes.js";
 import { prepareWallet } from "./wallet.js";
 import { historyRoutes, historyService } from "./history.js";
+import { rateLimiter } from "./rate-limit.js";
+import type { TechnicalEvent } from "@hokkam/database";
 
 const {
   DATABASE_URL,
@@ -31,6 +33,11 @@ const {
 if (!DATABASE_URL || !TELEGRAM_BOT_TOKEN)
   throw new Error("Missing server configuration");
 const db = openIdentityDatabase(DATABASE_URL);
+const report = (event: TechnicalEvent) => {
+  void db
+    .technicalLog(event)
+    .catch(() => console.error("Technical log unavailable"));
+};
 const identity = identityService(db, TELEGRAM_BOT_TOKEN);
 app.route("/", identityRoutes(identity));
 app.route("/", historyRoutes(historyService(db, identity)));
@@ -59,7 +66,7 @@ if (LOBBY_INVITE_SECRET) {
   );
   expiryTimer = setInterval(() => {
     void db.expireLobby(Date.now(), prepareWallet).catch(() => {
-      console.error("Lobby expiry sweep failed");
+      report("LOBBY_SWEEP_FAILED");
     });
   }, 15000);
   expiryTimer.unref();
@@ -75,8 +82,24 @@ if (TELEGRAM_WEBHOOK_SECRET && TELEGRAM_MINI_APP_URL) {
   );
 }
 const port = Number(process.env.PORT ?? 3000);
+const httpGlobal = rateLimiter(6000, 60000, 1);
+const httpClient = rateLimiter(180, 60000, 4096);
+const exchangeClient = rateLimiter(20, 60000, 4096);
 const handleHttp = async (req: IncomingMessage, res: ServerResponse) => {
   try {
+    // Ignore forwarded headers until a trusted proxy is explicitly configured.
+    const address = req.socket.remoteAddress ?? "unknown";
+    if (
+      !httpGlobal("all") ||
+      !httpClient(address) ||
+      (req.url?.split("?")[0] === "/auth/exchangeTelegram" &&
+        !exchangeClient(address))
+    ) {
+      res
+        .writeHead(429, { "Retry-After": "60", "Cache-Control": "no-store" })
+        .end();
+      return;
+    }
     const chunks: Buffer[] = [];
     let size = 0;
     for await (const chunk of req) {
@@ -129,13 +152,11 @@ const matches = matchService(db);
 await matches.sweep(true);
 const checkLedger = async () => {
   const discrepancies = await db.reconcile();
-  if (discrepancies.length) console.error("Wallet reconciliation failed");
+  if (discrepancies.length) report("LEDGER_DRIFT");
 };
 await checkLedger();
 const reconciliationTimer = setInterval(() => {
-  void checkLedger().catch(() =>
-    console.error("Wallet reconciliation unavailable"),
-  );
+  void checkLedger().catch(() => report("LEDGER_UNAVAILABLE"));
 }, 60_000);
 reconciliationTimer.unref();
 let sweeping = false;
@@ -145,13 +166,20 @@ const matchTimer = setInterval(() => {
   void matches
     .sweep()
     .catch(() => {
-      console.error("Match recovery sweep failed");
+      report("MATCH_SWEEP_FAILED");
     })
     .finally(() => {
       sweeping = false;
     });
 }, 1000);
 matchTimer.unref();
+await db.pruneTechnicalLogs();
+const logRetentionTimer = setInterval(() => {
+  void db
+    .pruneTechnicalLogs()
+    .catch(() => console.error("Log retention unavailable"));
+}, 3600000);
+logRetentionTimer.unref();
 realtime.define("match", matchRoom(matches, identity)).filterBy(["matchId"]);
 await realtime.serverless();
 server.listen(port, "127.0.0.1");
@@ -160,6 +188,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     if (expiryTimer) clearInterval(expiryTimer);
     clearInterval(matchTimer);
     clearInterval(reconciliationTimer);
+    clearInterval(logRetentionTimer);
     void realtime.gracefullyShutdown(false).finally(() => {
       server.close(() => {
         void db.close();

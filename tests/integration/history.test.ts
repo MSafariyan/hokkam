@@ -15,10 +15,17 @@ import { epoch, launch, testToken, user } from "../fixtures/telegram.js";
 const fixture = isolatedDatabase();
 const db = fixture.connect();
 const identity = identityService(db, testToken, () => epoch * 1000);
-const lobby = lobbyService(db, identity, Buffer.alloc(32, 9), {
-  publicTtlMs: 120000,
-  privateTtlMs: 1800000,
-});
+const lobby = lobbyService(
+  db,
+  identity,
+  Buffer.alloc(32, 9),
+  {
+    publicTtlMs: 120000,
+    privateTtlMs: 1800000,
+  },
+  Date.now,
+  (players) => players,
+);
 const matches = matchService(db);
 const service = historyService(db, identity);
 const routes = historyRoutes(service);
@@ -195,6 +202,11 @@ test("settled history and competitive rankings respect membership, modes, ties a
     /ownCards|hands|stock|telegram|token/i,
   );
   expect(await db.reconcile()).toEqual([]);
+  const signals = Array.from(await db.repeatedPublicPartners(2));
+  const pair = [first[0]!.player.playerId, first[2]!.player.playerId].sort();
+  expect(
+    signals.find((s) => s.first === pair[0] && s.second === pair[1])?.matches,
+  ).toBe("20");
   // Repeated terminal recovery cannot create another ranking contribution.
   await matches.refundUnrecoverable(firstId);
   expect((await service.ranking(first[0]!.token, null)).items).toEqual(

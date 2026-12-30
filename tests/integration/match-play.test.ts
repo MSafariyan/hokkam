@@ -137,6 +137,14 @@ test("four authenticated sockets, private wire, idempotency, CAS and crash recov
   expect(new Set(initial.map((s) => s.private.seat)).size).toBe(4);
   for (let i = 0; i < 4; i++) {
     const own = initial[i]!;
+    for (const token of tokens)
+      expect(
+        frames[i]!.some((frame) => frame.includes(Buffer.from(token))),
+      ).toBe(false);
+    for (const field of ["telegramId", "initData", "token", "launchHash"])
+      expect(
+        frames[i]!.some((frame) => frame.includes(Buffer.from(field))),
+      ).toBe(false);
     expect(own.public.version).toBe(initial[0]!.public.version);
     expect(own.private.ownCards).toHaveLength(
       own.private.canSelectTrump ? 5 : 0,

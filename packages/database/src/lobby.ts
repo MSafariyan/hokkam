@@ -72,6 +72,7 @@ export function lobby(
         },
   ) => WalletRequest,
   fingerprint: string,
+  orderPublicSeats: (players: readonly string[]) => readonly string[],
 ) {
   return transact(db, async (tx) => {
     // Serialize all lobby mutations, including expiry and wallet changes.
@@ -170,8 +171,28 @@ export function lobby(
         sql`INSERT INTO lobby_seats(room_id,seat,player_id) SELECT ${room.id}::uuid,n,${actor}::uuid FROM generate_series(0,3) n WHERE NOT EXISTS (SELECT FROM lobby_seats WHERE room_id=${room.id} AND seat=n) ORDER BY n LIMIT 1`,
       );
       result = { roomId: room.id, status: "OPEN" };
-      const filled = await seats(room.id);
+      let filled = await seats(room.id);
       if (filled.length === 4) {
+        // Public seat order is assigned only when the queue fills. Joining
+        // together cannot select a partner by controlling join order.
+        if (intent.kind === "join") {
+          const original = filled.map((p) => p.player_id);
+          const ordered = orderPublicSeats(original);
+          if (
+            ordered.length !== 4 ||
+            new Set(ordered).size !== 4 ||
+            ordered.some((id) => !original.includes(id))
+          )
+            throw new Error("INVALID_SEATS");
+          await tx.execute(
+            sql`DELETE FROM lobby_seats WHERE room_id=${room.id}`,
+          );
+          for (const [seat, player] of ordered.entries())
+            await tx.execute(
+              sql`INSERT INTO lobby_seats(room_id,seat,player_id) VALUES (${room.id},${seat},${player})`,
+            );
+          filled = await seats(room.id);
+        }
         await append(
           tx,
           prepare({
