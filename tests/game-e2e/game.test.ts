@@ -149,6 +149,108 @@ test("four browser clients play, recover and display ledger-confirmed results", 
       pages.map((p) => p.getByTestId("game").getAttribute("data-seat")),
     );
     expect(new Set(seats).size).toBe(4);
+    const roster = JSON.parse(
+      fixture.query(
+        `SELECT json_object_agg(player_id,seat) FROM lobby_seats WHERE room_id='${matchId}'`,
+      ),
+    ) as Record<string, number>;
+    expect(seats.map(Number)).toEqual(
+      sessions.map((s) => roster[s.player.playerId]),
+    );
+    async function checkTable() {
+      const stored = JSON.parse(
+        fixture.query(
+          `SELECT state->'trick' FROM game_snapshots WHERE match_id='${matchId}'`,
+        ),
+      ) as { seat: number; card: string }[];
+      const hakem = Number(
+        fixture.query(
+          `SELECT state->>'hakem' FROM game_snapshots WHERE match_id='${matchId}'`,
+        ),
+      );
+      for (const page of pages) {
+        expect(
+          await page
+            .locator(`.table-player[data-seat="${hakem}"] .hakem-mark`)
+            .count(),
+        ).toBe(1);
+        expect(await page.locator(".hakem-mark").count()).toBe(1);
+        const view = await page.evaluate(() => {
+          const felt = document.querySelector(".felt")!.getBoundingClientRect();
+          const center = {
+            x: felt.left + felt.width / 2,
+            y: felt.top + felt.height / 2,
+          };
+          const point = (el: Element) => {
+            const r = el.getBoundingClientRect();
+            return {
+              seat: Number(el.getAttribute("data-seat")),
+              card: el.getAttribute("data-card"),
+              x: r.left + r.width / 2 - center.x,
+              y: r.top + r.height / 2 - center.y,
+              className: el.className,
+            };
+          };
+          return {
+            badgeOverlap: Array.from(
+              document.querySelectorAll(".hakem-mark"),
+            ).some((b) =>
+              Array.from(document.querySelectorAll(".played-card")).some(
+                (c) => {
+                  const a = b.getBoundingClientRect(),
+                    r = c.getBoundingClientRect();
+                  return (
+                    a.left < r.right &&
+                    a.right > r.left &&
+                    a.top < r.bottom &&
+                    a.bottom > r.top
+                  );
+                },
+              ),
+            ),
+            seat: Number(
+              document
+                .querySelector('[data-testid="game"]')!
+                .getAttribute("data-seat"),
+            ),
+            ratio: felt.width / felt.height,
+            players: Array.from(document.querySelectorAll(".table-player")).map(
+              point,
+            ),
+            cards: Array.from(document.querySelectorAll(".played-card")).map(
+              point,
+            ),
+            hand: Array.from(document.querySelectorAll(".hand-card")).map(
+              (el) => el.getAttribute("data-card")!,
+            ),
+          };
+        });
+        expect(view.ratio).toBeCloseTo(1, 1);
+        expect(view.badgeOverlap).toBe(false);
+        expect(view.cards.map((c) => ({ seat: c.seat, card: c.card }))).toEqual(
+          stored,
+        );
+        const positions = ["bottom", "right", "top", "left"];
+        for (const item of [...view.players, ...view.cards]) {
+          const pos = positions[(item.seat - view.seat + 4) % 4]!;
+          expect(item.className.split(" ")).toContain(pos);
+          if (pos === "top") expect(item.y).toBeLessThan(0);
+          if (pos === "bottom") expect(item.y).toBeGreaterThan(0);
+          if (pos === "left") expect(item.x).toBeLessThan(0);
+          if (pos === "right") expect(item.x).toBeGreaterThan(0);
+        }
+        const partner = view.players.find(
+          (p) => p.seat === (view.seat + 2) % 4,
+        )!;
+        expect(partner.className.split(" ")).toContain("top");
+        const order = (c: string) =>
+          "SHDC".indexOf(c[1]!) * 13 + "23456789TJQKA".indexOf(c[0]!);
+        expect(view.hand.map(order)).toEqual(
+          view.hand.map(order).sort((a, b) => a - b),
+        );
+      }
+    }
+    await checkTable();
     expect(
       await pages[0]!.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -180,7 +282,8 @@ test("four browser clients play, recover and display ledger-confirmed results", 
     });
     let recovered = false,
       rejected = false,
-      rounds = false;
+      rounds = false,
+      handIndex = 0;
     for (let move = 0; move < 600; move++) {
       await synced();
       if (
@@ -219,12 +322,35 @@ test("four browser clients play, recover and display ledger-confirmed results", 
         await page.locator(".hand-card.legal").first().click();
       }
       await synced(version + 1);
+      const nextHand = Number(
+        await pages[0]!.getByTestId("game").getAttribute("data-hand-index"),
+      );
+      if (
+        nextHand > handIndex &&
+        (await pages[0]!.getByTestId("game").getAttribute("data-phase")) !==
+          "MATCH_COMPLETED"
+      ) {
+        await checkTable();
+        handIndex = nextHand;
+      }
+      if (move === 1 || move === 2) {
+        await checkTable();
+        await pages[0]!.screenshot({
+          path: "harness/screenshots/U02-mobile.png",
+          fullPage: true,
+        });
+        await pages[1]!.screenshot({
+          path: "harness/screenshots/U02-desktop.png",
+          fullPage: true,
+        });
+      }
       if (move === 12) {
         await stopWorker();
         await startWorker(port);
         await Promise.all(pages.map((p) => p.reload()));
         await synced(version + 1);
         recovered = true;
+        await checkTable();
         expect(
           await Promise.all(
             pages.map((p) => p.getByTestId("game").getAttribute("data-seat")),

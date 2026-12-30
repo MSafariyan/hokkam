@@ -286,3 +286,108 @@
     transform: none;
   }
 }
+
+/* The table uses physical coordinates in every RTL viewport. */
+.felt {
+  display: block;
+  direction: ltr;
+  width: min(100%, 540px);
+  aspect-ratio: 1;
+  min-height: 0;
+  margin-inline: auto;
+  padding: 0;
+  border-radius: 28px;
+}
+.table-player {
+  position: absolute;
+  width: 27%;
+  transform: translate(-50%, -50%);
+}
+.table-player.top {
+  left: 50%;
+  top: 13%;
+}
+.table-player.bottom {
+  left: 50%;
+  top: 87%;
+}
+.table-player.left {
+  left: 15%;
+  top: 50%;
+}
+.table-player.right {
+  left: 85%;
+  top: 50%;
+}
+.hakem-mark {
+  top: -21px;
+  right: 50%;
+  transform: translateX(50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 64px;
+  height: 25px;
+  border: 1px solid #e0bb69;
+  border-radius: 10px;
+  background: #263624;
+  color: #ffe29b;
+  font-size: 12px;
+  font-weight: 700;
+  z-index: 2;
+}
+.hakem-mark span {
+  font-size: 19px;
+}
+.table-center,
+.trick-cards {
+  display: contents;
+}
+.felt-emblem {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 17%;
+  height: auto;
+  aspect-ratio: 1;
+  font-size: clamp(28px, 7vw, 65px);
+}
+.played-card {
+  position: absolute;
+  width: 12%;
+  max-width: 65px;
+  aspect-ratio: 0.7;
+  transform: translate(-50%, -50%);
+}
+.played-card.top {
+  left: 50%;
+  top: 38%;
+}
+.played-card.bottom {
+  left: 50%;
+  top: 62%;
+}
+.played-card.left {
+  left: 36%;
+  top: 50%;
+}
+.played-card.right {
+  left: 64%;
+  top: 50%;
+}
+.score-strip {
+  background: linear-gradient(110deg, #233b2c, var(--surface), #233b2c);
+  border-color: #79673f;
+}
+.score-strip strong {
+  font-size: clamp(28px, 5vw, 42px);
+}
+.score-divider {
+  text-align: center;
+  font-weight: 700;
+}
+.section-heading small {
+  line-height: 1.6;
+}

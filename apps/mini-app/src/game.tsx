@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { GameSeat, GameSnapshot, GameSuit } from "@hokkam/contracts";
 import { useGameConnection } from "./game-connection.js";
 import type { Session } from "./launch.js";
+import { orderedHand, sameTeam, seatPosition } from "./table-view.js";
 
 const suits: Record<GameSuit, { symbol: string; name: string }> = {
   S: { symbol: "♠", name: "پیک" },
@@ -145,8 +146,7 @@ export function Game({
     table.deadlineAtMs === null
       ? null
       : Math.max(0, Math.ceil((table.deadlineAtMs - now) / 1000));
-  const position = (seat: GameSeat) =>
-    ["bottom", "right", "top", "left"][(seat - own.seat + 4) % 4]!;
+  const position = (seat: GameSeat) => seatPosition(seat, own.seat);
   function select(card: string) {
     if (!myTurn || table.phase !== "PLAYING_TRICK") {
       setLocalNotice("هنوز نوبت بازی کارت شما نیست.");
@@ -170,6 +170,7 @@ export function Game({
       data-testid="game"
       data-version={table.version}
       data-phase={table.phase}
+      data-hand-index={table.handIndex}
       data-turn={myTurn && table.deadlineAtMs !== null ? "true" : "false"}
       data-seat={own.seat}
     >
@@ -183,12 +184,12 @@ export function Game({
       <div className="score-strip" aria-label="امتیاز تیم‌ها">
         <div>
           <small>تیم شما</small>
-          <strong>{number(table.matchPoints[own.seat % 2]!)}</strong>
+          <strong dir="ltr">{table.matchPoints[own.seat % 2]}</strong>
         </div>
         <span className="score-divider">امتیاز بازی</span>
         <div>
           <small>تیم حریف</small>
-          <strong>{number(table.matchPoints[1 - (own.seat % 2)]!)}</strong>
+          <strong dir="ltr">{table.matchPoints[1 - (own.seat % 2)]}</strong>
         </div>
       </div>
       {terminal ? (
@@ -204,6 +205,8 @@ export function Game({
             {table.seats.map((player) => (
               <div
                 key={player.seat}
+                data-seat={player.seat}
+                data-team={player.seat % 2}
                 className={
                   "table-player " +
                   position(player.seat) +
@@ -218,15 +221,15 @@ export function Game({
                   <small>
                     {player.seat === own.seat
                       ? "جایگاه شما"
-                      : player.seat % 2 === own.seat % 2
+                      : sameTeam(player.seat, own.seat)
                         ? "هم‌تیمی"
                         : "حریف"}{" "}
                     · {number(player.cardCount)} کارت
                   </small>
                 </span>
                 {table.hakem === player.seat && (
-                  <span className="hakem-mark" title="حاکم">
-                    ♛
+                  <span className="hakem-mark" aria-label="حاکم">
+                    <span aria-hidden="true">♛</span> حاکم
                   </span>
                 )}
               </div>
@@ -236,7 +239,9 @@ export function Game({
                 <div className="trick-cards" aria-label="کارت‌های دور جاری">
                   {table.trick.map((play) => (
                     <div
-                      className="played-card"
+                      className={"played-card " + position(play.seat)}
+                      data-seat={play.seat}
+                      data-card={play.card}
                       key={play.seat}
                       aria-label={
                         table.seats.find((p) => p.seat === play.seat)
@@ -266,6 +271,10 @@ export function Game({
             </b>
             <span>
               خال حکم: {table.trump ? suits[table.trump].name : "انتخاب نشده"}
+            </span>
+            <span>
+              دور {number(table.handIndex + 1)} · دست{" "}
+              {number(table.handTricks[0] + table.handTricks[1] + 1)}
             </span>
             {remaining !== null && <span>زمان {number(remaining)} ثانیه</span>}
           </div>
@@ -298,9 +307,10 @@ export function Game({
             </div>
             {own.ownCards.length ? (
               <div className="hand" dir="ltr">
-                {own.ownCards.map((card) => (
+                {orderedHand(own.ownCards).map((card) => (
                   <button
                     key={card}
+                    data-card={card}
                     className={
                       "hand-card" +
                       (own.legalCardIds.includes(card) ? " legal" : "")
