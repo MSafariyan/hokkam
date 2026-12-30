@@ -21,3 +21,11 @@ Status: baseline design, not verified application behavior.
 | [../harness/QUALITY.md](../harness/QUALITY.md) | required gates |
 
 External reference material (not product authority): [Telegram Mini Apps](https://core.telegram.org/bots/webapps), [Colyseus state synchronization](https://docs.colyseus.io/state), [Hokm rules](https://www.pagat.com/whist/hokm.html), [OpenAI harness engineering](https://openai.com/index/harness-engineering/), [Codex workflow guidance](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex). Verify package API compatibility when implementing.
+
+## Owner decisions and future features
+
+- [Product decisions](PRODUCT-DECISIONS.md)
+- [Feature specifications](features.md)
+- [Design system](design-system.md)
+- [Bug register](bug-register.md)
+- [Milestone roadmap](roadmap.md)

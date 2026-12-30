@@ -21,3 +21,7 @@ Build a four-human-player Persian Hokm Telegram Mini App using nonredeemable vir
 
 ## Completion
 Report task ID, what changed, actual checks + exit results, gaps, next eligible task. Maintain evidence under harness/evidence and update status only after acceptance. Never imply app is implemented because this harness passes.
+
+- Owner decisions and deferred scope live in [PRODUCT-DECISIONS](docs/PRODUCT-DECISIONS.md).
+  Follow the [roadmap](docs/roadmap.md), [feature specs](docs/features.md) and
+  [bug register](docs/bug-register.md) for milestone mapping and evidence.
