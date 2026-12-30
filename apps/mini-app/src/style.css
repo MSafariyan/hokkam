@@ -117,3 +117,34 @@ input, select {
   .balances { gap: 28px; }
 }
 @media (max-width: 340px) { .table-grid { grid-template-columns: 1fr; } }
+
+.history-panel, .history-list, .history-detail {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+.history-panel > button:first-child, .history-detail > button {
+  justify-self: start;
+}
+.history-row, .ranking-row, .history-teams {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.history-row {
+  text-align: start;
+  width: 100%;
+}
+.ranking-row {
+  border-bottom: 1px solid var(--line);
+  padding: 10px;
+}
+.history-teams > div {
+  display: grid;
+  gap: 4px;
+}
+@media (max-width: 540px) {
+  .history-row { display: grid; }
+}

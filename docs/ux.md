@@ -10,3 +10,10 @@ team scores and the latest completed round. Other seats show public counts
 only. A disconnected table clears its display until a fresh snapshot arrives.
 Results distinguish pending settlement from confirmed ledger credit and net
 change. Browser evidence is recorded in harness/evidence/U02.md.
+
+## R01 presentation
+
+The lobby links to participant history and the competitive leaderboard.
+History details show team membership, completed rounds, final scores and
+ledger net change. The leaderboard exposes display name, rank and wins.
+Private and refunded games are excluded from competitive standings.

@@ -147,7 +147,7 @@
   {
     "id": "R01",
     "title": "History and leaderboard",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "M02"
     ],

@@ -17,6 +17,7 @@ import { lobbyService } from "./lobby.js";
 import { rewardService } from "./rewards.js";
 import { lobbyRoutes } from "./lobby-routes.js";
 import { prepareWallet } from "./wallet.js";
+import { historyRoutes, historyService } from "./history.js";
 
 const {
   DATABASE_URL,
@@ -32,6 +33,7 @@ if (!DATABASE_URL || !TELEGRAM_BOT_TOKEN)
 const db = openIdentityDatabase(DATABASE_URL);
 const identity = identityService(db, TELEGRAM_BOT_TOKEN);
 app.route("/", identityRoutes(identity));
+app.route("/", historyRoutes(historyService(db, identity)));
 let expiryTimer: ReturnType<typeof setInterval> | undefined;
 if (LOBBY_INVITE_SECRET) {
   if (!/^[a-f0-9]{64}$/i.test(LOBBY_INVITE_SECRET))

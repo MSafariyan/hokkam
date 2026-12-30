@@ -26,6 +26,7 @@
     "e2e": "playwright test",
     "e2e:mock": "playwright test --config playwright.mock.config.ts",
     "game:e2e": "node scripts/services.mjs && tsc -b tsconfig.build.json && vitest run tests/game-e2e",
+    "history:e2e": "node scripts/services.mjs && tsc -b tsconfig.build.json && vitest run tests/history-e2e",
     "test:wallet": "vitest run tests/unit/wallet.test.ts --coverage",
     "test:game": "vitest run tests/unit/game-core.test.ts tests/unit/game-match.test.ts"
   },

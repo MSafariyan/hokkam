@@ -9,6 +9,12 @@ export { LedgerError, type WalletRequest } from "./wallet.js";
 import { loadMatch } from "./match-play.js";
 import { changeMatch, startingMatches } from "./match-runtime.js";
 import { gameDetails } from "./game-details.js";
+import {
+  historyWindow,
+  matchHistory,
+  historyDetail,
+  leaderboard,
+} from "./history.js";
 import { and, eq, gt, count } from "drizzle-orm";
 import {
   bigint,
@@ -58,6 +64,13 @@ export function openIdentityDatabase(url: string) {
   const client = postgres(url, { onnotice: () => {} });
   const db = drizzle(client);
   return {
+    historyWindow: () => historyWindow(db),
+    matchHistory: (actor: string, window: Parameters<typeof matchHistory>[2]) =>
+      matchHistory(db, actor, window),
+    historyDetail: (actor: string, matchId: string, at: string) =>
+      historyDetail(db, actor, matchId, at),
+    leaderboard: (window: Parameters<typeof leaderboard>[1]) =>
+      leaderboard(db, window),
     gameDetails: (
       matchId: string,
       actor: string,

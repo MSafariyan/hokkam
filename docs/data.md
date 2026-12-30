@@ -40,3 +40,13 @@ Transactions: onboarding + welcome; daily eligibility + claim; join/leave + post
 I01 introduces the initial Drizzle migration under packages/database/migrations. The player upsert on unique bigint telegram_id serializes competing exchanges. Session insert and rate-limit failures roll back the entire upsert. No raw credentials or launch payloads are stored. Profile retention is indefinite under D04. Session credentials expire normally; their expiry does not authorize deleting personal data.
 
 The W02 Drizzle migration 0001_wallet uses canonical account keys as primary keys, generated player foreign keys and a partial unique index for active reservations. Coin values are bounded to the safe integer range. Only issuance can be negative. PostgreSQL triggers apply posting deltas, enforce journal balance at commit, reject history edits and prevent new postings on committed journals. The writer transaction ID is a database guard, separate from application business keys. The wallet_reconciliation view compares each cache with its posting sum including zero-balance accounts. Restrict runtime database privileges before release, especially direct writes to cached balances.
+
+## R01 persistence
+
+Migration 0006 adds indexes for participant history, journal time and
+completed public rooms. History reads committed settlement records,
+public player labels from the stored match snapshot, and completed hand
+events. Ranking groups eligible public results at read time and orders
+by wins, win rate and internal player ID. PostgreSQL transaction visibility
+is preserved across pages with a snapshot cursor. No ranking writes are
+performed on replay or reconnect.

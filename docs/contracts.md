@@ -42,3 +42,17 @@ from committed hand events through the snapshot version. Settlement details
 appear only when a committed settlement is available. Credit and net delta
 are server projections. Clients display these values and retain the original
 command ID across uncertain delivery and reconnection.
+
+## R01 history and ranking
+
+Authenticated GET /history returns a participant-only page of settled matches.
+GET /history/:id returns that participant's match, public seat labels and
+completed round scores. GET /leaderboard returns rank, display name and wins.
+Both lists use nextCursor for subsequent pages. The server preserves the
+PostgreSQL visibility snapshot across pages so later settlements cannot
+shift existing results. Cursor data never includes player IDs. Results
+are derived from immutable settlement records and the ledger.
+
+Competitive standings include completed public wins and losses only.
+Private and refunded games do not contribute. Public matchmaking assigns
+seats automatically. No practice mode exists in the current MVP.

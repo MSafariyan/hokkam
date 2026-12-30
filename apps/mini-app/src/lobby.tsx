@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isUuid, type LobbyCommand } from "@hokkam/contracts";
 import { Game } from "./game.js";
+import { HistoryPanel } from "./history.js";
 import { ApiError, lobbyApi, parseInvite } from "./lobby-api.js";
 import type { Route, Session } from "./launch.js";
 
@@ -48,6 +49,7 @@ export function Lobby({
     return lobbyApi(session);
   }, [session]);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const gameKey = "hokkam:match:" + session.player.playerId;
   const [gameId, setGameId] = useState<string | null>(() => {
     try {
@@ -224,12 +226,19 @@ export function Lobby({
         }}
       />
     );
+  if (historyOpen)
+    return (
+      <HistoryPanel session={session} onExit={() => setHistoryOpen(false)} />
+    );
   return (
     <div className="lobby">
       <div className="welcome">
         <span>سلام {session.player.displayName}</span>
         <span className="online">باشگاه بازی</span>
       </div>
+      <button className="quiet" onClick={() => setHistoryOpen(true)}>
+        تاریخچه و رتبه‌بندی
+      </button>
       {error && (
         <div className="alert" role="alert">
           {error}
