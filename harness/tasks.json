@@ -198,11 +198,19 @@
     "spec": "harness/tasks/V01.md"
   },
   {
+    "id": "F01",
+    "title": "Free casual private tables",
+    "status": "done",
+    "dependsOn": ["S01", "U02"],
+    "decisions": ["D12"],
+    "spec": "harness/tasks/F01.md"
+  },
+  {
     "id": "A01",
     "title": "Secure admin panel",
     "status": "todo",
     "dependsOn": [
-      "V01"
+      "V01", "F01"
     ],
     "decisions": [
       "D06"

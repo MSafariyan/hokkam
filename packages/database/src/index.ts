@@ -75,6 +75,7 @@ export function openIdentityDatabase(url: string) {
     async readiness() {
       await db.execute(sql`SELECT 1 FROM technical_logs LIMIT 0`);
       await db.execute(sql`SELECT 1 FROM match_settlements LIMIT 0`);
+      await db.execute(sql`SELECT 1 FROM casual_match_results LIMIT 0`);
       return true;
     },
     technicalLog: (event: TechnicalEvent) => technicalLog(db, event),

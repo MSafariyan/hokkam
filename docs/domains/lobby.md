@@ -1,5 +1,21 @@
 # Lobby, matchmaking and lifecycle
 
+## D12 / F01 — Free private tables
+
+New private rooms are invitation-only and free. Creation and joining require no
+balance. No reservation, debit, payout, reward or competitive ranking is made.
+Public queues retain their configured prices and automatic seating. Existing
+paid private rooms retain their original tier and ledger settlement; new joins
+to those legacy rooms are rejected. They can complete, cancel or expire using
+their original accounting rules.
+
+New private rooms use a null entry, constrained to private rooms. Terminal
+outcomes are stored in the append-only `casual_match_results` table in the same
+transaction as the terminal snapshot and seat release. This is a game result
+record, not a wallet journal. History is participant-only and includes both
+legacy and new results. Ranking and public pairing signals continue to require
+public paid results. Migration 0008 is local-testable and preserves existing rows.
+
 ## M02 implementation
 
 The server persists connection generations, missed-turn counts, paused
@@ -23,7 +39,11 @@ in one transaction. A unique settlement record and the wallet's
 `settle:<match>` key prevent competing win/refund payments. Startup and
 periodic reconciliation report discrepancies; wallet writes check affected
 accounts before posting.
-Public queues per entry tier; private room uses opaque invite token with TTL (proposed 30 min). Four distinct verified humans; seat assignment fixed before start; no client-supplied winners. Match join transaction checks balance, active participation uniqueness, room capacity and reservation atomically. Queue state can be Redis but durable reservations and seats are Postgres. Redis loss → rebuild queue or safely release abandoned prestart reservations. Proposed oldest-first queue; no ranked matchmaking initially. Private room may choose same approved tier; avoid exposing identity via invite URLs. Joining a private room requires valid invite plus authenticated actor, capacity, funds. Owner can cancel prestart; no in-game host privileges.
+Public queues use entry tiers and atomic balance reservation. Private rooms use
+opaque invitation tokens with a TTL and require no funds. Both enforce four
+distinct authenticated players, active participation uniqueness and capacity.
+Public seating is automatic. Private invitation order determines the existing
+seat assignment. Owner can cancel prestart; there are no in-game host privileges.
 
 State: OPEN → FULL/STARTING → ACTIVE → COMPLETED/CANCELLED. Serialize seat filling/start under DB lock/version. Only full room can start. Prestart leave/expiry releases exactly one reservation; start vs leave race resolves under same transaction. No stale reservation after abandoned room; periodic expiry scan; TTL proposal 120s for waiting public queue, configurable. D03 governs active timeout, forfeiture and refunds.
 

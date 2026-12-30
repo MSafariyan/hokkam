@@ -18,5 +18,6 @@ test("lobby commands reject chosen partners and seats", () => {
     false,
   );
   expect(isLobbyCommand({ kind: "join", tier: 5, seat: 2 })).toBe(false);
-  expect(isLobbyCommand({ kind: "create", tier: 5 })).toBe(true);
+  expect(isLobbyCommand({ kind: "create", tier: 5 })).toBe(false);
+  expect(isLobbyCommand({ kind: "create" })).toBe(true);
 });

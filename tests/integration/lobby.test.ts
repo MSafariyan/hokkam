@@ -38,10 +38,9 @@ afterAll(async () => {
   await db.close();
 });
 
-test("private room fills once, starts escrow and rejects a fifth player", async () => {
+test("free private room fills once without escrow and rejects a fifth player", async () => {
   const created = await lobby.execute(ids[0], randomUUID(), {
     kind: "create",
-    tier: 25,
   });
   if (!("inviteToken" in created)) throw new Error("Missing invite");
   const joins = await Promise.allSettled(
@@ -58,9 +57,13 @@ test("private room fills once, starts escrow and rejects a fifth player", async 
   ).toBe("STARTING");
   expect(
     query(
-      `SELECT balance FROM wallet_accounts WHERE id='escrow:${created.roomId}'`,
+      `SELECT count(*) FROM wallet_journals WHERE business_key LIKE '%${created.roomId}%'`,
     ),
-  ).toBe("100");
+  ).toBe("0");
+  for (const id of ids.slice(0, 4))
+    expect(
+      query(`SELECT balance FROM wallet_accounts WHERE id='available:${id}'`),
+    ).toBe("100");
   expect(await db.reconcile()).toEqual([]);
 }, 30000);
 
@@ -68,11 +71,9 @@ test("expired private invitations release funds even after restart", async () =>
   const command = randomUUID();
   const room = await lobby.execute(ids[5], command, {
     kind: "create",
-    tier: 10,
   });
   const retry = await lobby.execute(ids[5], command, {
     kind: "create",
-    tier: 10,
   });
   expect(retry).toEqual(room);
   if (!("inviteToken" in room)) throw new Error("Missing invite");
@@ -118,7 +119,6 @@ test("public join and leave race preserves reservations and deduplicates command
 test("durable queue survives a new connection and owner cancellation releases entries", async () => {
   const room = await lobby.execute(ids[5], randomUUID(), {
     kind: "create",
-    tier: 50,
   });
   if (!("inviteToken" in room)) throw new Error("Missing invite");
   await lobby.execute(ids[7], randomUUID(), {

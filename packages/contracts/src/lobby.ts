@@ -15,7 +15,7 @@ export type TableView = {
 export type RoomView = {
   roomId: string;
   status: "OPEN" | "STARTING";
-  tier: number;
+  tier: number | null;
   players: number;
   private: boolean;
   owner: boolean;
@@ -24,7 +24,8 @@ export type RoomView = {
 };
 
 export type LobbyCommand =
-  | { kind: "join" | "create"; tier: number }
+  | { kind: "join"; tier: number }
+  | { kind: "create" }
   | { kind: "invite"; inviteToken: string }
   | { kind: "leave"; roomId: string };
 
@@ -34,8 +35,9 @@ export function isLobbyCommand(value: unknown): value is LobbyCommand {
   const only = (...allowed: string[]) =>
     keys.every((key) => allowed.includes(key));
   switch (value.kind) {
-    case "join":
     case "create":
+      return only("kind");
+    case "join":
       return (
         only("kind", "tier") &&
         "tier" in value &&

@@ -27,7 +27,7 @@ Implement runtime schemas in packages/contracts and generate/derive typed client
 | wallet.claim | commandId | credited amount, new balance, nextEligibleAt |
 | lobby.listTables | none | tier, entry, pot, queue availability |
 | lobby.join | tier, commandId | match/queue id, status |
-| lobby.createPrivate | tier, commandId | roomId, invite token/link |
+| lobby.createPrivate | commandId | free roomId, invite token/link |
 | lobby.joinPrivate | inviteToken, commandId | roomId, status |
 | lobby.leave | roomId, commandId | authoritative status |
 | game.history | cursor, limit | player's matches, result, net delta |
@@ -51,7 +51,8 @@ completed round scores. GET /leaderboard returns rank, display name and wins.
 Both lists use nextCursor for subsequent pages. The server preserves the
 PostgreSQL visibility snapshot across pages so later settlements cannot
 shift existing results. Cursor data never includes player IDs. Results
-are derived from immutable settlement records and the ledger.
+are derived from immutable settlement records and the ledger, or from the
+non-economic casual result record for free private games.
 
 Competitive standings include completed public wins and losses only.
 Private and refunded games do not contribute. Public matchmaking assigns

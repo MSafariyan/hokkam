@@ -4,6 +4,7 @@ export type HistoryMatch = {
   matchId: string;
   settledAt: string;
   mode: "competitive" | "private";
+  casual?: true;
   outcome: "WIN" | "REFUND";
   winningTeam: TeamIndex | null;
   seat: GameSeat;

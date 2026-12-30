@@ -65,7 +65,6 @@ async function finish(
   if (privateRoom) {
     const room = await lobby.execute(group[0]!.token, randomUUID(), {
       kind: "create",
-      tier: 5,
     });
     if (!("inviteToken" in room)) throw new Error("missing invite");
     id = room.roomId;
@@ -112,13 +111,15 @@ async function finish(
     settlement: {
       outcome: "WIN",
       winningTeam: winner,
-      request: prepareWallet({
-        kind: "win",
-        matchId: id,
-        entry: 5,
-        teams,
-        winningTeam: winner,
-      }),
+      request: privateRoom
+        ? null
+        : prepareWallet({
+            kind: "win",
+            matchId: id,
+            entry: 5,
+            teams,
+            winningTeam: winner,
+          }),
     },
   }));
   return id;

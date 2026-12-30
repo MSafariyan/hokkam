@@ -57,6 +57,13 @@
       "when": 1798587000000,
       "tag": "0007_technical_logs",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798588000000,
+      "tag": "0008_casual_private",
+      "breakpoints": true
     }
   ]
 }

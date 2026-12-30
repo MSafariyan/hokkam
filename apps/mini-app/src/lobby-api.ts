@@ -60,7 +60,7 @@ function room(v: unknown): RoomView | null {
     typeof v.roomId !== "string" ||
     !/^[a-f0-9-]{36}$/i.test(v.roomId) ||
     (v.status !== "OPEN" && v.status !== "STARTING") ||
-    !count(v.tier) ||
+    !((v.tier === null && v.private === true) || count(v.tier)) ||
     !count(v.players) ||
     v.players > 4 ||
     typeof v.private !== "boolean" ||

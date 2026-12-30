@@ -4,7 +4,7 @@ import { append, LedgerError, transact, type WalletRequest } from "./wallet.js";
 
 export type LobbyIntent =
   | { kind: "join"; tier: number }
-  | { kind: "create"; tier: number; roomId: string; inviteHash: string }
+  | { kind: "create"; roomId: string; inviteHash: string }
   | { kind: "invite"; inviteHash: string }
   | { kind: "leave"; roomId: string }
   | { kind: "start"; roomId: string };
@@ -20,23 +20,24 @@ export function expireLobby(
 ) {
   return transact(db, async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(73401291)`);
-    const expired = await tx.execute<{ id: string; tier: number }>(
+    const expired = await tx.execute<{ id: string; tier: number | null }>(
       sql`SELECT id,tier FROM lobby_rooms WHERE status='OPEN' AND expires_at<=${new Date(now).toISOString()}::timestamptz`,
     );
     for (const room of expired) {
       const members = await tx.execute<{ player_id: string }>(
         sql`SELECT player_id FROM lobby_seats WHERE room_id=${room.id} AND active ORDER BY seat`,
       );
-      for (const member of members)
-        await append(
-          tx,
-          prepare({
-            kind: "release",
-            matchId: room.id,
-            playerId: member.player_id,
-            entry: room.tier,
-          }),
-        );
+      if (room.tier !== null)
+        for (const member of members)
+          await append(
+            tx,
+            prepare({
+              kind: "release",
+              matchId: room.id,
+              playerId: member.player_id,
+              entry: room.tier,
+            }),
+          );
       await tx.execute(
         sql`UPDATE lobby_seats SET active=false WHERE room_id=${room.id}`,
       );
@@ -96,18 +97,19 @@ export function lobby(
         ),
       );
     }
-    async function cancel(room: string, tier: number) {
-      for (const seat of await seats(room)) {
-        await append(
-          tx,
-          prepare({
-            kind: "release",
-            matchId: room,
-            playerId: seat.player_id,
-            entry: tier,
-          }),
-        );
-      }
+    async function cancel(room: string, tier: number | null) {
+      if (tier !== null)
+        for (const seat of await seats(room)) {
+          await append(
+            tx,
+            prepare({
+              kind: "release",
+              matchId: room,
+              playerId: seat.player_id,
+              entry: tier,
+            }),
+          );
+        }
       await tx.execute(
         sql`UPDATE lobby_seats SET active=false WHERE room_id=${room}`,
       );
@@ -115,7 +117,7 @@ export function lobby(
         sql`UPDATE lobby_rooms SET status='CANCELLED' WHERE id=${room}`,
       );
     }
-    const expired = await tx.execute<{ id: string; tier: number }>(
+    const expired = await tx.execute<{ id: string; tier: number | null }>(
       sql`SELECT id,tier FROM lobby_rooms WHERE status='OPEN' AND expires_at<=${date}::timestamptz`,
     );
     for (const room of expired) await cancel(room.id, room.tier);
@@ -129,14 +131,14 @@ export function lobby(
         sql`SELECT player_id FROM lobby_seats WHERE player_id=${actor} AND active`,
       );
       if (active) throw new LedgerError("ALREADY_IN_MATCH");
-      let room: { id: string; tier: number } | undefined;
+      let room: { id: string; tier: number | null } | undefined;
       if (intent.kind === "join") {
         [room] = await tx.execute<{ id: string; tier: number }>(
           sql`SELECT id,tier FROM lobby_rooms r WHERE NOT private AND status='OPEN' AND tier=${intent.tier} AND (SELECT count(*) FROM lobby_seats s WHERE s.room_id=r.id AND s.active)<4 AND NOT EXISTS (SELECT FROM wallet_journals j WHERE j.business_key='reserve:'||r.id::text||':'||${actor}::text) ORDER BY created_at,id LIMIT 1`,
         );
       } else if (intent.kind === "invite") {
-        [room] = await tx.execute<{ id: string; tier: number }>(
-          sql`SELECT id,tier FROM lobby_rooms WHERE private AND invite_hash=${intent.inviteHash} AND status='OPEN'`,
+        [room] = await tx.execute<{ id: string; tier: number | null }>(
+          sql`SELECT id,tier FROM lobby_rooms WHERE private AND tier IS NULL AND invite_hash=${intent.inviteHash} AND status='OPEN'`,
         );
         if (!room) throw new LedgerError("NOT_FOUND");
       }
@@ -148,25 +150,29 @@ export function lobby(
           now + (intent.kind === "create" ? privateTtl : publicTtl),
         ).toISOString();
         await tx.execute(
-          sql`INSERT INTO lobby_rooms(id,owner_id,tier,private,invite_hash,expires_at) VALUES (${id},${actor},${intent.tier},${intent.kind === "create"},${intent.kind === "create" ? intent.inviteHash : null},${expires}::timestamptz)`,
+          sql`INSERT INTO lobby_rooms(id,owner_id,tier,private,invite_hash,expires_at) VALUES (${id},${actor},${intent.kind === "join" ? intent.tier : null},${intent.kind === "create"},${intent.kind === "create" ? intent.inviteHash : null},${expires}::timestamptz)`,
         );
-        room = { id, tier: intent.tier };
+        room = { id, tier: intent.kind === "join" ? intent.tier : null };
       }
       const members = await seats(room.id);
       if (members.length >= 4) throw new LedgerError("ROOM_FULL");
-      const [previous] = await tx.execute(
-        sql`SELECT id FROM wallet_journals WHERE business_key=${"reserve:" + room.id + ":" + actor}`,
-      );
+      const [previous] =
+        room.tier === null
+          ? []
+          : await tx.execute(
+              sql`SELECT id FROM wallet_journals WHERE business_key=${"reserve:" + room.id + ":" + actor}`,
+            );
       if (previous) throw new LedgerError("ALREADY_IN_MATCH");
-      await append(
-        tx,
-        prepare({
-          kind: "reserve",
-          matchId: room.id,
-          playerId: actor,
-          entry: room.tier,
-        }),
-      );
+      if (room.tier !== null)
+        await append(
+          tx,
+          prepare({
+            kind: "reserve",
+            matchId: room.id,
+            playerId: actor,
+            entry: room.tier,
+          }),
+        );
       await tx.execute(
         sql`INSERT INTO lobby_seats(room_id,seat,player_id) SELECT ${room.id}::uuid,n,${actor}::uuid FROM generate_series(0,3) n WHERE NOT EXISTS (SELECT FROM lobby_seats WHERE room_id=${room.id} AND seat=n) ORDER BY n LIMIT 1`,
       );
@@ -193,18 +199,19 @@ export function lobby(
             );
           filled = await seats(room.id);
         }
-        await append(
-          tx,
-          prepare({
-            kind: "start",
-            matchId: room.id,
-            entry: room.tier,
-            teams: [
-              [filled[0]!.player_id, filled[2]!.player_id],
-              [filled[1]!.player_id, filled[3]!.player_id],
-            ],
-          }),
-        );
+        if (room.tier !== null)
+          await append(
+            tx,
+            prepare({
+              kind: "start",
+              matchId: room.id,
+              entry: room.tier,
+              teams: [
+                [filled[0]!.player_id, filled[2]!.player_id],
+                [filled[1]!.player_id, filled[3]!.player_id],
+              ],
+            }),
+          );
         await tx.execute(
           sql`UPDATE lobby_rooms SET status='STARTING' WHERE id=${room.id}`,
         );
@@ -212,7 +219,7 @@ export function lobby(
       }
     } else {
       const [room] = await tx.execute<{
-        tier: number;
+        tier: number | null;
         owner_id: string;
         status: string;
         private: boolean;
@@ -225,18 +232,19 @@ export function lobby(
         throw new LedgerError("FORBIDDEN");
       if (intent.kind === "start") {
         if (members.length !== 4) throw new LedgerError("WRONG_PHASE");
-        await append(
-          tx,
-          prepare({
-            kind: "start",
-            matchId: intent.roomId,
-            entry: room.tier,
-            teams: [
-              [members[0]!.player_id, members[2]!.player_id],
-              [members[1]!.player_id, members[3]!.player_id],
-            ],
-          }),
-        );
+        if (room.tier !== null)
+          await append(
+            tx,
+            prepare({
+              kind: "start",
+              matchId: intent.roomId,
+              entry: room.tier,
+              teams: [
+                [members[0]!.player_id, members[2]!.player_id],
+                [members[1]!.player_id, members[3]!.player_id],
+              ],
+            }),
+          );
         await tx.execute(
           sql`UPDATE lobby_rooms SET status='STARTING' WHERE id=${intent.roomId}`,
         );
@@ -246,15 +254,16 @@ export function lobby(
           await cancel(intent.roomId, room.tier);
           result = { roomId: intent.roomId, status: "CANCELLED" };
         } else {
-          await append(
-            tx,
-            prepare({
-              kind: "release",
-              matchId: intent.roomId,
-              playerId: actor,
-              entry: room.tier,
-            }),
-          );
+          if (room.tier !== null)
+            await append(
+              tx,
+              prepare({
+                kind: "release",
+                matchId: intent.roomId,
+                playerId: actor,
+                entry: room.tier,
+              }),
+            );
           await tx.execute(
             sql`DELETE FROM lobby_seats WHERE room_id=${intent.roomId} AND player_id=${actor}`,
           );

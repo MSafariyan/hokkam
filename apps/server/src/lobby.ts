@@ -69,20 +69,19 @@ export function lobbyService(
       if (!uuid(commandId) || !input || typeof input !== "object")
         throw new Error("INVALID_INPUT");
       let intent: LobbyIntent;
-      if (input.kind === "join" || input.kind === "create") {
+      if (input.kind === "join") {
         const tier = input.tier;
         if (tier === undefined || !productConfig.tableEntryCoins.includes(tier))
           throw new Error("INVALID_INPUT");
-        if (input.kind === "join") intent = { kind: "join", tier };
-        else {
-          const roomId = randomUUID();
-          intent = {
-            kind: "create",
-            tier,
-            roomId,
-            inviteHash: hash(invite(roomId)),
-          };
-        }
+        intent = { kind: "join", tier };
+      } else if (input.kind === "create") {
+        if (input.tier !== undefined) throw new Error("INVALID_INPUT");
+        const roomId = randomUUID();
+        intent = {
+          kind: "create",
+          roomId,
+          inviteHash: hash(invite(roomId)),
+        };
       } else if (input.kind === "invite") {
         if (
           typeof input.inviteToken !== "string" ||

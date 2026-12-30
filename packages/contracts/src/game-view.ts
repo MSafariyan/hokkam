@@ -14,6 +14,7 @@ export type GameDetails = {
   round: RoundResult | null;
   settlement: {
     status: "SETTLED";
+    casual?: true;
     outcome: "WIN" | "REFUND";
     winningTeam: TeamIndex | null;
     credited: number;
@@ -21,6 +22,7 @@ export type GameDetails = {
   } | null;
 };
 export type GameSnapshot = {
+  serverNowMs?: number;
   public: {
     matchId: string;
     version: number;
@@ -92,6 +94,7 @@ function detailsValid(v: unknown): v is GameDetails {
     (s === null ||
       (record(s) &&
         s.status === "SETTLED" &&
+        (s.casual === undefined || s.casual === true) &&
         (s.outcome === "WIN" || s.outcome === "REFUND") &&
         (s.winningTeam === null || team(s.winningTeam)) &&
         natural(s.credited) &&
@@ -100,6 +103,7 @@ function detailsValid(v: unknown): v is GameDetails {
 }
 export function parseGameSnapshot(v: unknown): GameSnapshot | null {
   if (!record(v) || !record(v.public) || !record(v.private)) return null;
+  if (v.serverNowMs !== undefined && !natural(v.serverNowMs)) return null;
   const p = v.public,
     q = v.private;
   if (

@@ -20,13 +20,16 @@ export async function gameDetails(
     outcome: "WIN" | "REFUND" | null;
     winning_team: 0 | 1 | null;
     credit: string;
-    tier: number;
+    tier: number | null;
   }>(sql`SELECT r.tier, latest.event AS round,
       (SELECT count(*)::int FROM game_events e WHERE e.match_id=r.id AND e.version<=${version}
         AND e.events @> '[{"type":"HAND_COMPLETED"}]'::jsonb) AS round_count,
       s.outcome,s.winning_team,coalesce(p.delta,0)::text AS credit
     FROM lobby_rooms r JOIN lobby_seats seat ON seat.room_id=r.id AND seat.player_id=${actor}
-    LEFT JOIN match_settlements s ON s.match_id=r.id AND ${terminal}
+    LEFT JOIN (
+      SELECT match_id,outcome,winning_team,journal_id FROM match_settlements
+      UNION ALL SELECT match_id,outcome,winning_team,NULL::uuid FROM casual_match_results
+    ) s ON s.match_id=r.id AND ${terminal}
     LEFT JOIN wallet_postings p ON p.journal_id=s.journal_id AND p.account_id='available:' || seat.player_id::text
     LEFT JOIN LATERAL (
       SELECT item AS event FROM game_events e, jsonb_array_elements(e.events) WITH ORDINALITY a(item,n)
@@ -49,10 +52,11 @@ export async function gameDetails(
     settlement: row.outcome
       ? {
           status: "SETTLED" as const,
+          ...(row.tier === null ? { casual: true as const } : {}),
           outcome: row.outcome,
           winningTeam: row.winning_team,
           credited: credit,
-          netDelta: credit - row.tier,
+          netDelta: credit - (row.tier ?? 0),
         }
       : null,
   };

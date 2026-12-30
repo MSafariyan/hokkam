@@ -73,17 +73,21 @@ export function mockLobby(): typeof fetch {
     const intent = body.intent;
     if (intent.kind === "leave") {
       if (!room || room.roomId !== intent.roomId) return fail("WRONG_PHASE");
-      available += reserved;
-      reserved = 0;
+      if (room.tier !== null) {
+        available += reserved;
+        reserved = 0;
+      }
       room = null;
     } else {
       if (room) return fail("ALREADY_IN_MATCH");
-      const tier = intent.kind === "invite" ? 25 : intent.tier;
-      if (!productConfig.tableEntryCoins.includes(tier))
+      const tier = intent.kind === "join" ? intent.tier : null;
+      if (tier !== null && !productConfig.tableEntryCoins.includes(tier))
         return fail("INVALID_INPUT");
-      if (available < tier) return fail("INSUFFICIENT_COINS");
-      available -= tier;
-      reserved += tier;
+      if (tier !== null) {
+        if (available < tier) return fail("INSUFFICIENT_COINS");
+        available -= tier;
+        reserved += tier;
+      }
       room = {
         roomId: crypto.randomUUID(),
         status: "OPEN",

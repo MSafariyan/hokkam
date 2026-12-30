@@ -57,11 +57,11 @@ test("authenticated lobby views, private invite privacy and ledger reconciliatio
   ).json()) as unknown[];
   expect(tables).toHaveLength(5);
   const id = randomUUID();
-  const createRoom = await command(first, id, { kind: "create", tier: 25 });
+  const createRoom = await command(first, id, { kind: "create" });
   expect(createRoom.status).toBe(200);
-  expect(
-    await (await command(first, id, { kind: "create", tier: 25 })).json(),
-  ).toEqual(await createRoom.json());
+  expect(await (await command(first, id, { kind: "create" })).json()).toEqual(
+    await createRoom.json(),
+  );
   const owner = (await (await get("/lobby/current", first)).json()) as {
     inviteToken: string;
     inviteLink: string;

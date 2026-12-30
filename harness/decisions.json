@@ -85,5 +85,14 @@
     "status": "pending",
     "proposal": "Define items, acquisition, rarity and economy integration.",
     "spec": "docs/PRODUCT-DECISIONS.md"
+  },
+  {
+    "id": "D12",
+    "title": "Free private tables",
+    "status": "approved",
+    "proposal": "Should private tables use the competitive coin economy?",
+    "resolution": "Private invitation games are entirely casual and free. No fee, reserve, debit, payout, reward or competitive ranking effect. Public matchmaking retains existing economy and automatic seating. Preserve legacy paid-private records and settlement semantics.",
+    "source": "Owner explicitly approved the revised private-table policy in the current conversation",
+    "spec": "docs/domains/lobby.md"
   }
 ]

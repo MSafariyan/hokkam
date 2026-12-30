@@ -28,7 +28,7 @@ type Db = Pick<
 
 function settlement(
   state: MatchState,
-  tier: number,
+  tier: number | null,
   outcome: "WIN" | "REFUND",
 ) {
   const teams = [
@@ -37,15 +37,19 @@ function settlement(
   ] as const;
   if (outcome === "WIN" && state.winnerTeam === null)
     throw new Error("INVALID_WINNER");
-  const base = { matchId: state.matchId, entry: tier, teams };
+  const base =
+    tier === null ? null : { matchId: state.matchId, entry: tier, teams };
   return {
     outcome,
     winningTeam: outcome === "WIN" ? state.winnerTeam : null,
-    request: prepareWallet(
-      outcome === "WIN"
-        ? { ...base, kind: "win", winningTeam: state.winnerTeam! }
-        : { ...base, kind: "refund" },
-    ),
+    request:
+      base === null
+        ? null
+        : prepareWallet(
+            outcome === "WIN"
+              ? { ...base, kind: "win", winningTeam: state.winnerTeam! }
+              : { ...base, kind: "refund" },
+          ),
   };
 }
 
@@ -58,7 +62,7 @@ export function matchService(db: Db, clock = Date.now) {
     state: MatchState,
     runtime: MatchRuntime,
     events: Transition["events"],
-    tier: number,
+    tier: number | null,
     terminal?: "WIN" | "REFUND",
   ) {
     return {

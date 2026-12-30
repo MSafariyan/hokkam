@@ -19,7 +19,7 @@ type HistoryRow = {
   players: { seat: 0 | 1 | 2 | 3; displayName: string }[];
   matchPoints: [number, number];
   credit: string;
-  tier: number;
+  tier: number | null;
 };
 function project(row: HistoryRow) {
   const credit = Number(row.credit);
@@ -29,12 +29,13 @@ function project(row: HistoryRow) {
     matchId: row.matchId,
     settledAt: new Date(row.settledAt).toISOString(),
     mode: row.private ? ("private" as const) : ("competitive" as const),
+    ...(row.tier === null ? { casual: true as const } : {}),
     outcome: row.outcome,
     winningTeam: row.winningTeam,
     seat: row.seat,
     players: row.players,
     matchPoints: row.matchPoints,
-    netDelta: credit - row.tier,
+    netDelta: credit - (row.tier ?? 0),
   };
 }
 // The membership predicate is part of the query, including for detail reads.
@@ -45,20 +46,25 @@ export async function matchHistory(
   matchId?: string,
 ) {
   const rows = await db.execute<HistoryRow>(sql`
-    SELECT r.id AS "matchId", j.created_at::text AS "settledAt", r.private,
+    WITH results AS (
+      SELECT s.match_id,s.outcome,s.winning_team,s.journal_id,j.created_at,j.writer
+      FROM match_settlements s JOIN wallet_journals j ON j.id=s.journal_id
+      UNION ALL
+      SELECT match_id,outcome,winning_team,NULL::uuid,created_at,writer FROM casual_match_results
+    )
+    SELECT r.id AS "matchId", s.created_at::text AS "settledAt", r.private,
       s.outcome,s.winning_team AS "winningTeam", mine.seat,
       g.state->'matchPoints' AS "matchPoints", r.tier, coalesce(p.delta,0)::text AS credit,
       (SELECT jsonb_agg(jsonb_build_object('seat',n-1,'displayName',p->>'displayName') ORDER BY n)
        FROM jsonb_array_elements(g.state->'players') WITH ORDINALITY a(p,n)) AS players
     FROM lobby_seats mine JOIN lobby_rooms r ON r.id=mine.room_id
-    JOIN match_settlements s ON s.match_id=r.id
-    JOIN wallet_journals j ON j.id=s.journal_id
+    JOIN results s ON s.match_id=r.id
     JOIN game_snapshots g ON g.match_id=r.id
-    LEFT JOIN wallet_postings p ON p.journal_id=j.id AND p.account_id='available:' || mine.player_id::text
+    LEFT JOIN wallet_postings p ON p.journal_id=s.journal_id AND p.account_id='available:' || mine.player_id::text
     WHERE mine.player_id=${actor} AND r.status IN ('COMPLETED','CANCELLED')
-      AND pg_visible_in_snapshot(j.writer,${window.snapshot}::pg_snapshot)
+      AND pg_visible_in_snapshot(s.writer,${window.snapshot}::pg_snapshot)
       AND (${matchId ?? null}::uuid IS NULL OR r.id=${matchId ?? null}::uuid)
-    ORDER BY j.created_at DESC,r.id DESC LIMIT ${window.limit} OFFSET ${window.offset}`);
+    ORDER BY s.created_at DESC,r.id DESC LIMIT ${window.limit} OFFSET ${window.offset}`);
   return Array.from(rows, project);
 }
 export async function historyDetail(

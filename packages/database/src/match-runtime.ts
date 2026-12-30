@@ -6,7 +6,7 @@ type Versioned = { version: number };
 type Settlement = {
   outcome: "WIN" | "REFUND";
   winningTeam: 0 | 1 | null;
-  request: WalletRequest;
+  request: WalletRequest | null;
 };
 type Receipt = { actor: string; id: string; fingerprint: string };
 type Change<S, R> =
@@ -23,14 +23,14 @@ export function changeMatch<S extends Versioned, R>(
   db: PostgresJsDatabase,
   matchId: string,
   receipt: Receipt | null,
-  change: (state: S, runtime: R | null, tier: number) => Change<S, R>,
+  change: (state: S, runtime: R | null, tier: number | null) => Change<S, R>,
 ) {
   return transact(db, async (tx) => {
     const [row] = await tx.execute<{
       state: S;
       runtime: R | null;
       version: number;
-      tier: number;
+      tier: number | null;
     }>(
       sql`SELECT s.state,s.runtime,s.version,r.tier FROM game_snapshots s
       JOIN lobby_rooms r ON r.id=s.match_id WHERE s.match_id=${matchId} FOR UPDATE OF s`,
@@ -82,9 +82,16 @@ export function changeMatch<S extends Versioned, R>(
       VALUES (${matchId},${receipt.actor},${receipt.id},${receipt.fingerprint},${next.state.version})`);
     if (next.settlement) {
       const { outcome, winningTeam, request } = next.settlement;
-      const { journalId } = await append(tx, request);
-      await tx.execute(sql`INSERT INTO match_settlements(match_id,outcome,winning_team,journal_id)
-        VALUES (${matchId},${outcome},${winningTeam},${journalId})`);
+      if (row.tier === null) {
+        if (request !== null) throw new Error("INVALID_CASUAL_SETTLEMENT");
+        await tx.execute(sql`INSERT INTO casual_match_results(match_id,outcome,winning_team)
+          VALUES (${matchId},${outcome},${winningTeam})`);
+      } else {
+        if (!request) throw new Error("MISSING_WALLET_SETTLEMENT");
+        const { journalId } = await append(tx, request);
+        await tx.execute(sql`INSERT INTO match_settlements(match_id,outcome,winning_team,journal_id)
+          VALUES (${matchId},${outcome},${winningTeam},${journalId})`);
+      }
       await tx.execute(sql`UPDATE lobby_rooms SET status=${outcome === "WIN" ? "COMPLETED" : "CANCELLED"}
         WHERE id=${matchId}`);
       await tx.execute(

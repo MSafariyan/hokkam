@@ -81,14 +81,20 @@ export function GameResult({
       {table.settlement === "SETTLED" && settlement ? (
         <>
           <p role="status">
-            {settlement.outcome === "REFUND"
-              ? "بازپرداخت تأیید شد"
-              : "تسویه تأیید شد"}
+            {settlement.casual
+              ? "نتیجه تأیید شد"
+              : settlement.outcome === "REFUND"
+                ? "بازپرداخت تأیید شد"
+                : "تسویه تأیید شد"}
           </p>
-          <p>
-            سکه واریزشده {number(settlement.credited)} · تغییر خالص{" "}
-            {number(settlement.netDelta)}
-          </p>
+          {settlement.casual ? (
+            <p>بدون تغییر موجودی</p>
+          ) : (
+            <p>
+              سکه واریزشده {number(settlement.credited)} · تغییر خالص{" "}
+              {number(settlement.netDelta)}
+            </p>
+          )}
           <button onClick={onExit}>بازگشت به باشگاه</button>
         </>
       ) : (

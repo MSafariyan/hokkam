@@ -35,6 +35,11 @@ The owner tested the initial playable preview and reported the following concret
 
 ### B01 — Card sorting
 
+The owner's latest explicit display order is spades (پیک), hearts (دل),
+clubs (گشنیز), then diamonds (خشت), in the existing left-to-right hand
+orientation. Preserve canonical ascending ranks within each suit. This is
+presentation only and does not change game strength or legal moves.
+
 **Observed:** Cards in the player's hand are not arranged in a sensible order by suit and rank.
 
 **Expected:** Arrange the hand in clearly separated suit groups, with ranks in a consistent order within each group. Use the established rule engine's rank order (not a string or lexicographic sort). The display should remain stable when a card is played, when another turn begins and after reconnect. Sorting is UI presentation only: never alter authoritative card identifiers or game state, and never leak opponent cards.
@@ -73,7 +78,255 @@ The owner tested the initial playable preview and reported the following concret
 
 **Acceptance:** Both team scores and their labels remain correct throughout play, on all seat perspectives, after reconnect and on small screens. Provide screenshots and regression evidence. The full art overhaul is separate; this issue still requires an improved, usable scoreboard now.
 
+### B06 — Remove redundant seat subtitles (owner preview)
+
+**Observed:** The visible line below each player name repeats teammate/opponent
+and card count. The card fan already communicates the remaining count. The
+teammate is always opposite the local player and the two side seats are opponents.
+
+**Expected:** Remove the visible role/count subtitle. Keep player names,
+face-down card fans, Hakem and active-turn markers, and existing reconnect
+feedback. Preserve role and count for assistive technology using public
+authoritative seat information. Do not change team assignment, seat rotation,
+game rules or private-card projections.
+
+**Acceptance:** On mobile and desktop, all four local perspectives show names
+without the redundant line. Other players' fans reflect public card counts
+without revealing card identities. Screen readers can identify seat role and
+count. The teammate remains opposite, opponents stay on the sides, and Hakem,
+turn and reconnect indicators remain correct. Verify after plays, rotation and
+reconnect with four-client browser tests and refreshed screenshots.
+
+### B07 — Standalone Hakem crown
+
+**Observed:** The Hakem indicator includes a visible word and framed badge.
+
+**Expected:** Show a clearly visible standalone gold crown directly above the
+authoritative Hakem avatar. Remove the visible word, container, border and
+extra decoration. Keep an accessible nonvisual Hakem label.
+
+**Acceptance:** Verify the correct avatar in all four perspectives, on mobile
+and desktop, after Hakem changes and reconnect. The crown must not overlap
+cards, other players or the trump indicator.
+
+### B08 — Fixed trump indicator
+
+**Expected:** Show the authoritative selected trump suit as a clear symbol in
+the physical upper-left corner of the table, including in RTL. Show a neutral
+pending state before selection and an accessible description in both states.
+Keep the indicator independent of player seats and the Hakem crown.
+
+**Acceptance:** Verify fixed physical placement, selected suit and pending
+state across all perspectives, rotation, reconnect and mobile/desktop.
+Check that it does not obscure cards, seats or the crown.
+
+### B09 — Remove the visible hand heading
+
+**Expected:** Remove the redundant visible «کارت‌های شما» title above the local
+hand and reclaim its vertical space. Retain the accessible hand label,
+private card interaction, legal/illegal states and canonical card ordering.
+
+**Acceptance:** On mobile and desktop the hand starts without a visible title,
+remains named for assistive technology, and preserves selection, legal moves
+and order after play and reconnect. No private card data is added to the wire.
+
+### B10 — Remove redundant game titles
+
+**Expected:** Remove the visible «میز حکام» and «بازی چهار نفره» headings
+and reclaim their space. Preserve a nonvisual game-table heading, essential
+connection and game-state feedback, and the result panel's meaningful content.
+
+**Acceptance:** Verify mobile and desktop game views, including reconnect and
+results. No redundant titles remain visible. Seat, trump, crown, hand and
+private interaction behavior remain unchanged.
+
+### B11 — Physical trick collections
+
+The owner wants one compact face-down four-card packet per won trick, side by
+side in separate team collection areas on the actual table. The packets should
+be countable at a glance. Replace redundant textual trick totals while retaining
+match scores, round context and accessible team counts. Derive counts from
+authoritative current-hand state, never hidden identities. Animate collection
+when a new trick is observed if motion is enabled. Reconnect restores the
+counts and a new hand resets them. Verify all perspectives, multiple tricks,
+mobile and desktop, with no overlap with cards, seats or trump.
+
+The owner subsequently confirmed a compact Persian numeric count beside each
+team label and its packets, including zero. It must match the authoritative
+current-round count and the number of packets in each perspective.
+
+### B12 — Active avatar countdown
+
+Replace the detached visible seconds text with a circular progress arc around
+the current active avatar, including the local player. Start green and move
+toward red as the arc depletes against the approved 30-second server deadline.
+Move it only when authoritative state advances, including timeout handling.
+Restore from the deadline on reconnect, preserve accessible remaining time and
+reduced motion, and avoid the crown. Verify all seats, expiry and reconnect.
+The existing server timeout applies a legal fallback and consecutive-miss
+forfeit policy; the client must never advance the turn itself.
+
+### B13 — Quiet hand container
+
+Remove all redundant visible descriptive or instructional text from the hand
+container. Keep cards, rank/suit and legal/selected visual states, and essential
+contextual actions. Preserve the accessible hand name and indispensable error
+and control feedback through appropriate accessible channels. Verify desktop,
+mobile, legal/illegal selection and reconnect without exposing private data.
+
+### B14 — Compact table information
+
+Remove the redundant large information panel after moving trump, countdown
+and won-trick packets onto the table. Place a small waiting caption near the
+active avatar, retain accessible status announcements, and keep match scores
+and round context in a compact scoreboard. Verify responsive screenshots and
+authoritative state changes without overlap.
+
+### B15 — Measured connection indicator
+
+Replace the visible connected text with a compact antique-gold signal icon.
+The owner prefers an original, subtly crown-inspired vector with recognizable
+signal arcs, provided it remains distinct from the Hakem crown. Use active
+arc count for quality and show «سیگنال ضعیف» for sustained poor quality.
+Distinguish initial measurement and disconnected/reconnecting states.
+
+Engineering thresholds use game-room round-trip time, not physical Wi-Fi:
+up to 180 ms four levels, up to 450 ms three, up to 1000 ms two, and above
+1000 ms or a 4-second timeout one. Measure at connection and every 10 seconds
+through the existing room ping. Require two consecutive matching samples to
+change levels after initial healthy measurement. Announce quality accessibly.
+Verify latency, lost responses, recovery, reconnect and mobile readability.
+
+### B16 — Larger table and physical hand
+
+Prioritize the square play area over redundant headers and boxes. Reserve the
+center for current played cards; place won-trick packets at team edges.
+Show the local hand as one overlapping row at readable card size, with every
+rank and suit visible. Adapt spacing to width and count, with an optional
+subtle arc. Raise focused or selected cards and support deliberate touch and
+keyboard play. Verify all 13 cards on narrow mobile and desktop, varying counts,
+RTL, legal and illegal interaction, and no private-hand exposure. Preserve
+safe areas and avoid accidental touch plays.
+
+### B17 — Correct the logo and simplify the lobby header
+
+The owner rejected the first V01 SVG as substantially different from concept
+01. The left-column reference has thick antique-gold outlines around two filled
+midnight-navy tall cards tilted outward symmetrically, a small filled spade at
+upper left and heart at upper right, and a bold solid three-point crown with a
+fleur-like center connecting the cards at mid-height as the H crossbar. The
+legs extend below it with open negative space. Use subtly rounded corners,
+without a floating crown or extra decoration. Center one symbol horizontally
+in the lobby header, without visible Latin or Persian words. Remove the greeting
+and «باشگاه بازی» row. Preserve accessible branding. Compare desktop/mobile
+against the owner reference before approving fidelity. The owner supplied
+`docs/brand-reference/HOKKAM-logo-concepts.png` for direct comparison. The revised
+SVG follows the left column, with final owner visual approval pending.
+
+### B18 — Persistent lobby navigation
+
+The owner approved five fixed bottom destinations in RTL order with خانه always
+centered, flanked by دربار, تالار افتخارات, چاپارخانه and تنظیمات. Use icons
+and short Persian labels, gold/navy active and focus states, and safe-area
+padding without obscuring content. Keep gameplay immersive. Unimplemented
+destinations are clearly disabled/upcoming until their approved milestones
+provide real views. Darbar depends on P02, Honors on H01 and support on T01.
+The foundation does not implement those features. Verify mobile/desktop,
+keyboard focus, ordering and game visibility.
+
+### B19 — Compact balances and wallet view
+
+Directly below the centered logo, replace the oversized wallet card with two
+compact fixed boxes for available and reserved coins from authoritative wallet
+state. Either box opens the real wallet view, including existing daily reward
+controls. Provide back/home navigation, touch affordance, accessible labels,
+loading/error and large-balance handling. Do not add purchases, cash-out or
+change economy semantics. Verify both entry points and reward reconciliation.
+
+The owner later superseded the two-box landing layout. Show only the available
+balance as a compact clickable header control. Reserved coins remain separate
+in the wallet detail and authoritative accounting. Do not add them to available.
+The final approved control is a pill with only the amount and a gold in-game
+coin icon. Its accessible name identifies available coins. Place it physically
+right below the centered logo, with the player's actual display name and safe
+initials avatar physically left. Leave the middle open. The profile opens
+Darbar. Do not show a progress bar before the future level milestone exists.
+
+### B20 — Dedicated play entry views
+
+The landing page has two primary entries. «بارگاه شاهان» opens automatic
+public matchmaking with tier selection. «محفل خصوصی» opens invitation-only
+creation and joining. Preserve return through Home. Label the first four public
+tiers in ascending price order نوآیین، هماورد، سالار، شهریار, with prices visible.
+The fifth retains its numeric label until the owner supplies a name. Do not
+change configured public prices or payouts.
+
+### B21 — History in Darbar and remove redundant player-count labels
+
+Remove the standalone history/ranking button from the landing page. Keep R01
+reachable through the minimal Darbar entry until the profile milestone ships.
+Remove the redundant «۴ نفره» / «چهار نفره» mode subtitle in lobby and game
+headers. Keep actual queue occupancy and player counts. Verify both navigation
+and absence of the redundant labels in mobile and desktop previews.
+
+### B22 — Compact scoreboard and signal placement
+
+Remove the visible scoreboard title and round text. Keep both actual team
+match scores and preserve round metadata for assistive technology. Place the
+measured gold signal icon outside the scoreboard, physically above its left
+edge in RTL and LTR, without a border or card. Keep the weak warning visible
+and preserve safe-area spacing. Verify mobile and desktop.
+
+### B23 — Legal card outline and backlight
+
+The owner clarified that playable cards keep normal rank and suit colors.
+Only cards legal in the authoritative current turn receive an antique-gold
+outline and subtle backlight. Other cards have no glow and remain inactive,
+with readable faces. Keep focus and selected states distinct, avoid distracting
+animation and respect reduced motion. Follow-suit, trump selection, waiting,
+reconnect and narrow overlapping hands must preserve this distinction. Use
+accessible disabled semantics and retain clear rejection feedback.
+
+### B24 — Single-screen primary views
+
+The owner prioritizes a stable, non-scrolling landing lobby and active game on
+standard phones where physically feasible. Use compact header and controls,
+available-height table sizing, safe areas and persistent lobby navigation.
+Never clip content, hide controls, prevent zoom or make text/cards unreadable.
+Detail views, large accessibility text and very small screens may scroll.
+Verify 360×740, 390×844, shorter phones and desktop with keyboard navigation.
+
+Reserve the open center of the lobby header for a future subtle crown-like VIP
+membership symbol. Show it only for verified entitled members after the VIP
+milestone. Leave the space blank for everyone now. No subscription, entitlement
+or level progress is implemented by this design slot.
+
+### B25 — Logo as the daily claim control
+
+When the existing 24-hour reward is eligible, illuminate the centered logo
+with a restrained gold glow and make it an accessible claim button. Use the
+existing idempotent server claim, with loading, success, error and refreshed
+available balance. When unavailable or claimed, show the normal logo without
+an action. Never grant automatically. Retain the existing amount and cooldown.
+The wallet may show the countdown. Verify eligibility, double taps, retries,
+lost responses, reconnect and reduced motion without adding a bulky lobby card.
+
 ## 3. Competition integrity and private tables
+
+### D12 — Approved free private games
+
+The owner explicitly approved private games as entirely casual, invitation-only
+and free. People may invite anyone to their own table. No fee, reservation,
+debit, payout, reward, competitive ranking or rank-sensitive achievement applies.
+The rationale is that private games allow easy collusion. Public «بارگاه شاهان»
+matchmaking retains automatic seating and the existing economy and ranking.
+This supersedes earlier private-tier/funds requirements below. Preserve legacy
+paid-private records and their original settlement semantics. Verify zero-balance
+creation and joining, unchanged wallets through completion, forfeits, refund,
+expiry and retries, private exclusion from ranking, and public behavior.
+F01 owns the isolated server and persistence change before A01. No live migration
+is authorized. The new result record is a non-economic game outcome, not a ledger
+entry. See [F01](../harness/tasks/F01.md).
 
 The owner rejected the earlier idea of permanent competitive teammates because two players sitting next to each other can communicate their cards and collude. The central product rule is that **only private tables (میز خصوصی) allow people to choose other players or their teammate**. Public/competitive tables use automatic matchmaking. Intentional partner selection, friend pairing or a bypass through APIs or joining controls is not permitted for those tables.
 
@@ -271,3 +524,64 @@ S01 completed: documentation sync d17bee7 and security review e54c093 pushed to 
 ### Deferred background music decision
 
 Owner initially selected Civilization VI Persia Industrial (https://www.youtube.com/watch?v=uLj1zqDS-3M) and Civilization VII Persia Antiquity (https://www.youtube.com/watch?v=a0iph_JOf_4) as mood references, then specifically selected the Morgh-e Sahar / Civilization V Darius Peace Theme (https://www.youtube.com/watch?v=4cwOD8KvG-E). The owner will provide audio files. Do not fetch or reconstruct protected tracks; use only owner-provided authorized audio with appropriate game-use rights. The original demo has not been selected. When this late milestone is eligible, implement independent volume/mute, seamless supported looping and mobile/autoplay/reconnection behavior without interfering with gameplay; verify asset provenance and rights.
+### Owner approval for V01 local development
+
+On 2026-12-30 Mehdi explicitly answered Yes to starting the Design System
+while production release remains blocked until Telegram Android/iOS smoke
+tests and owner sign-off. V01 now depends on completed S01 and U02. P01
+remains blocked with all release gates intact. This approval covers local
+V01 work only and authorizes no deployment, live migration or external assets.
+
+## Deferred product backlog — owner confirmation
+
+These items are recorded for future planning only. They do not change the
+current milestone order. V01, F01 and the secure admin panel remain first.
+Each item needs a separate specification and owner approval of unresolved rules.
+
+### VIP subscription
+
+A future subscription may offer benefits. Pricing, entitlement duration,
+benefits, renewal and cancellation remain undecided. No paid gameplay advantage
+has been approved. Do not implement payments or grant entitlements now.
+Reserve the open center of the lobby header for a subtle crown-like membership
+symbol only after real VIP entitlement exists. Leave it blank today.
+
+### Alliance and clan
+
+Players may eventually form alliances or clans. The historical name is explicitly
+undecided. Membership, roles, permissions, limits and competition mechanics
+need owner decisions. Public matchmaking must remain automatic and prevent
+chosen competitive partners or collusion opportunities.
+
+### Player levels
+
+A future level and progress bar should reflect real wins and earned points.
+Formula, thresholds and labels remain open. Private casual games must not
+inflate competitive progression. Use authoritative eligible results.
+
+### Referrals
+
+Each player may receive a unique referral code or link to share with friends.
+Track attributable valid invitations and counts. Rewards for high counts are
+a possibility, with criteria and amounts undecided. Define self-referral,
+duplicate and abuse prevention before implementation. No live payouts are
+authorized.
+
+### Leaderboard periods and scoring
+
+A future redesign may include daily, weekly and all-time standings. Fixed points
+per win and other valid scoring factors remain for owner review. Achievements
+never grant ranking points. Private games and refunds remain excluded.
+
+### VIP leaderboard
+
+A separate VIP-only leaderboard is a future possibility. Eligibility, periods
+and scoring remain undecided. This is a leaderboard feature. No VIP achievement
+feature has been approved.
+
+### In-app Store and payment gateway
+
+A future in-app Store and payment process were mentioned for planning only.
+Products, provider, pricing, entitlement, compliance and payment flow remain
+undecided. No payment, cash-out, real-money wagering or monetization is approved
+for implementation now.

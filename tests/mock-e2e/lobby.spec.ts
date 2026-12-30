@@ -40,7 +40,6 @@ test("private room, waiting state and leave reconcile balances", async ({
   page,
 }) => {
   await page.goto("/?mock=1");
-  await page.getByLabel("ورودی میز").selectOption("25");
   await page.getByRole("button", { name: "ساخت اتاق" }).click();
   await expect(
     page.getByRole("heading", { name: "اتاق انتظار" }),
@@ -48,7 +47,7 @@ test("private room, waiting state and leave reconcile balances", async ({
   await expect(page.getByLabel("دعوت خصوصی")).toHaveValue(
     /^invite_[a-f0-9]{64}$/,
   );
-  await expect(page.locator(".balances")).toContainText("۷۵");
+  await expect(page.locator(".balances")).toContainText("۱۰۰");
   await page.getByRole("button", { name: "بستن اتاق" }).click();
   await expect(
     page.getByRole("heading", { name: "میزهای عمومی" }),
@@ -101,7 +100,7 @@ test("empty and unavailable states expose safe actions", async ({ page }) => {
   ).toBeDisabled();
   await page.goto("/?mock=1&tables=empty");
   await expect(page.getByText("میزی در دسترس نیست.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "ساخت اتاق" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "ساخت اتاق" })).toBeEnabled();
   await page.goto("/?mock=1&offline=1");
   await expect(page.getByRole("alert")).toContainText("ارتباط با سرور");
   await page.getByRole("button", { name: "تلاش دوباره" }).click();

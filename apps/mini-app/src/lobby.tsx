@@ -64,7 +64,6 @@ export function Lobby({
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(performance.now());
-  const [tier, setTier] = useState(0);
   const [inviteInput, setInviteInput] = useState("");
   const [inviteOpen, setInviteOpen] = useState(route.kind === "invite");
   const [invite, setInvite] = useState(
@@ -199,8 +198,6 @@ export function Lobby({
       (now - snapshot.receivedAt)
     : 0;
   const room = snapshot?.room;
-  const selected =
-    snapshot?.tables.find((t) => t.tier === tier) ?? snapshot?.tables[0];
   const disabled = busy || !!pending || !fresh;
   async function copy(value: string) {
     try {
@@ -319,7 +316,8 @@ export function Lobby({
                   : "اتاق انتظار"}
               </h2>
               <p>
-                میز {n(room.tier)} سکه · {n(room.players)} از ۴ بازیکن
+                {room.tier === null ? "بازی رایگان" : `میز ${n(room.tier)} سکه`}{" "}
+                · {n(room.players)} از ۴ بازیکن
               </p>
               <div
                 className="seats"
@@ -465,28 +463,10 @@ export function Lobby({
               <section className="panel private-panel">
                 <span className="eyebrow">بازی دوستانه</span>
                 <h2>اتاق خصوصی</h2>
-                <label htmlFor="tier">ورودی میز</label>
-                <select
-                  id="tier"
-                  value={selected?.tier ?? ""}
-                  onChange={(e) => setTier(Number(e.target.value))}
-                >
-                  {snapshot.tables.map((t) => (
-                    <option key={t.tier} value={t.tier}>
-                      {n(t.tier)} سکه
-                    </option>
-                  ))}
-                </select>
                 <div className="actions">
                   <button
-                    disabled={
-                      disabled ||
-                      !selected ||
-                      snapshot.wallet.available < selected.tier
-                    }
-                    onClick={() =>
-                      selected && act({ kind: "create", tier: selected.tier })
-                    }
+                    disabled={disabled}
+                    onClick={() => act({ kind: "create" })}
                   >
                     ساخت اتاق
                   </button>

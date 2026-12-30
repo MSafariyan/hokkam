@@ -27,6 +27,7 @@ function match(v: unknown): v is HistoryMatch {
     typeof v.settledAt === "string" &&
     Number.isFinite(Date.parse(v.settledAt)) &&
     (v.mode === "competitive" || v.mode === "private") &&
+    (v.casual === undefined || (v.casual === true && v.mode === "private")) &&
     (v.outcome === "WIN" || v.outcome === "REFUND") &&
     (v.winningTeam === null || team(v.winningTeam)) &&
     seat(v.seat) &&
@@ -99,7 +100,7 @@ function MatchRow({ item, open }: { item: HistoryMatch; open: () => void }) {
       <span>
         {number(item.matchPoints[item.seat % 2]!)} /{" "}
         {number(item.matchPoints[1 - (item.seat % 2)]!)} ·{" "}
-        {number(item.netDelta)} سکه
+        {item.casual ? "دوستانه رایگان" : `${number(item.netDelta)} سکه`}
       </span>
     </button>
   );
@@ -166,7 +167,9 @@ function HistoryList({ session }: { session: Session }) {
             : selected.winningTeam === selected.seat % 2
               ? "برد تیم شما"
               : "برد تیم حریف"}{" "}
-          · تغییر خالص {number(selected.netDelta)} سکه
+          {selected.casual
+            ? " · بدون تغییر موجودی"
+            : ` · تغییر خالص ${number(selected.netDelta)} سکه`}
         </p>
         <p>
           تیم شما {number(selected.matchPoints[selected.seat % 2]!)} · تیم حریف{" "}
