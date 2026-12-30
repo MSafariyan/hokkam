@@ -18,6 +18,7 @@ export function isolatedDatabase() {
     admin("psql", "-U", "hokkam", "-d", name, "-Atc", sql);
   const url = `postgres://hokkam:local-only@127.0.0.1:${port}/${name}`;
   return {
+    url,
     query,
     connect: () => openIdentityDatabase(url),
     create: () => admin("createdb", "-U", "hokkam", name),

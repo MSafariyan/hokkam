@@ -6,6 +6,8 @@ import {
   type WalletRequest,
 } from "./wallet.js";
 export { LedgerError, type WalletRequest } from "./wallet.js";
+import { loadMatch } from "./match-play.js";
+import { changeMatch, startingMatches } from "./match-runtime.js";
 import { and, eq, gt, count } from "drizzle-orm";
 import {
   bigint,
@@ -55,6 +57,22 @@ export function openIdentityDatabase(url: string) {
   const client = postgres(url, { onnotice: () => {} });
   const db = drizzle(client);
   return {
+    changeMatch: <S extends { version: number }, R>(
+      ...args: Parameters<typeof changeMatch<S, R>> extends [
+        unknown,
+        ...infer Rest,
+      ]
+        ? Rest
+        : never
+    ) => changeMatch(db, ...args),
+    startingMatches: () => startingMatches(db),
+    loadMatch: <S extends { version: number }>(
+      ...args: Parameters<typeof loadMatch<S>> extends [unknown, ...infer R]
+        ? R
+        : never
+    ) => loadMatch(db, ...args),
+    currentLobby: (playerId: string) => currentLobby(db, playerId),
+    publicQueueCounts: () => publicQueueCounts(db),
     expireLobby: (now: number, prepare: Parameters<typeof lobby>[7]) =>
       expireLobby(db, now, prepare),
     lobby: (
@@ -127,6 +145,17 @@ export function openIdentityDatabase(url: string) {
         throw new Error("TEMPORARY_UNAVAILABLE");
       });
     },
+    async profile(playerId: string) {
+      const [player] = await db
+        .select({
+          playerId: players.id,
+          displayName: players.displayName,
+          avatar: players.avatar,
+        })
+        .from(players)
+        .where(eq(players.id, playerId));
+      return player;
+    },
     async resolve(tokenDigest: string, now: Date) {
       const [actor] = await db
         .select({ playerId: sessions.playerId })
@@ -144,5 +173,6 @@ export function openIdentityDatabase(url: string) {
 export type IdentityDatabase = ReturnType<typeof openIdentityDatabase>;
 import { rewards } from "./rewards.js";
 import { lobby, expireLobby } from "./lobby.js";
+import { currentLobby, publicQueueCounts } from "./lobby-views.js";
 export type { LobbyIntent, LobbyResult } from "./lobby.js";
 export type { RewardResponse } from "./rewards.js";

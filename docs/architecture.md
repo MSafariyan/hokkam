@@ -1,4 +1,9 @@
 # Architecture
+
+M01 runs the Colyseus adapter on the HTTP server. A canonical room ID maps
+to the lobby ID. The initial deployment uses one backend process with local
+Colyseus matchmaking. Scaling room fanout across processes requires shared
+matchmaking/presence infrastructure. Postgres remains the mutation authority.
 Modular monolith, TypeScript end-to-end. One backend deployable initially (Hono/oRPC HTTP, Colyseus room adapter, grammY bot adapter; separate entrypoints only if justified), React/Vite/Tailwind/Motion/Zustand mini-app, PostgreSQL/Drizzle, Redis, Vitest/Playwright. npm workspaces selected as bootstrap default; verify compatible versions and commit lockfile in F00. No microservices, Kafka or Kubernetes for MVP.
 
 ```text

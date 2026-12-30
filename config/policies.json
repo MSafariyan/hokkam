@@ -1,0 +1,47 @@
+{
+  "game": {
+    "decision": "D02",
+    "ruleset": "classic-v1",
+    "selection": "first_revealed_ace",
+    "initialDeal": 5,
+    "remainingDealBatches": [4, 4],
+    "tricksToWin": 7,
+    "normalPoints": 1,
+    "hakemSweepPoints": 2,
+    "opponentSweepPoints": 3,
+    "matchTarget": 7,
+    "redeal": false
+  },
+  "timeouts": {
+    "decision": "D03",
+    "turnSeconds": 30,
+    "reconnectSeconds": 60,
+    "consecutiveMissesToForfeit": 3,
+    "fallback": "deterministic_legal_move",
+    "singleAbandonment": "team_forfeit",
+    "bothTeamsAbandon": "refund",
+    "unrecoverableOutage": "refund"
+  },
+  "privacy": {
+    "decision": "D04",
+    "publicProfileFields": ["displayName", "avatar"],
+    "telegramId": "server_only",
+    "privateCards": "never_public",
+    "history": "participant_only",
+    "ledger": "immutable",
+    "accountDeletion": "soft_delete_retain_personal_data",
+    "playerDataRetention": "indefinite",
+    "accountRetention": "indefinite",
+    "privateGameRetention": "indefinite",
+    "logRetentionDays": 30,
+    "auditRetention": "indefinite",
+    "ledgerRetention": "indefinite"
+  },
+  "leaderboard": {
+    "decision": "D05",
+    "period": "all_time",
+    "minimumCompletedMatches": 10,
+    "sort": ["wins_desc", "win_rate_desc", "stable_internal_id"],
+    "publicFields": ["displayName", "rank", "wins"]
+  }
+}

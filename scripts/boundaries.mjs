@@ -66,7 +66,11 @@ export function violations(file, source, options = optionsFor(file)) {
       return;
     }
     if (internal || /^[.#/]/.test(name)) {
-      if (from === "config" && target === "config/product.json") return;
+      if (
+        from === "config" &&
+        ["config/product.json", "config/policies.json"].includes(target)
+      )
+        return;
       return reject(name);
     }
     if (from.endsWith("-engine") && !(testFile(path) && name === "vitest"))

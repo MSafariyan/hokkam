@@ -22,6 +22,29 @@ export function lobbyService(
   const invite = (id: string) =>
     createHmac("sha256", inviteSecret).update(id).digest("hex");
   return {
+    async tables(token: unknown) {
+      await auth.authenticate(token);
+      const counts = await db.publicQueueCounts();
+      return productConfig.tableEntryCoins.map((tier) => ({
+        tier,
+        pot: tier * productConfig.playersPerMatch,
+        payout: tier * productConfig.teamSize,
+        waiting: counts.find((row) => row.tier === tier)?.waiting ?? 0,
+      }));
+    },
+    async current(token: unknown) {
+      const { playerId } = await auth.authenticate(token);
+      const room = await db.currentLobby(playerId);
+      if (!room) return null;
+      const { expiresMs, ...view } = room;
+      if (view.status === "OPEN" && Number(expiresMs) <= clock()) {
+        await db.expireLobby(clock(), prepareWallet);
+        return null;
+      }
+      return view.private && view.owner
+        ? { ...view, inviteToken: invite(view.roomId) }
+        : view;
+    },
     async execute(
       token: unknown,
       commandId: unknown,

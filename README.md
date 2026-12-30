@@ -1,6 +1,6 @@
 # HOKKAM | حکام
 
-Foundation for a Persian Telegram Mini App. The React shell and Hono liveness route are smoke targets. Internal Telegram verification, session issuance and the one-time welcome grant share a PostgreSQL transaction. The public onboarding route and gameplay are not exposed.
+Foundation for a Persian Telegram Mini App. Telegram launch exchange and a local mock are available. Session issuance and the one-time welcome grant share a PostgreSQL transaction. Gameplay remains a separate task.
 
 ## Local setup
 
@@ -15,6 +15,9 @@ npm run task:next
 Verify runs harness integrity, ESLint, Prettier, strict typechecking, import boundaries, Vitest and builds. Use `npm run format` to format new sources. Run `npm run boundaries` separately to inspect forbidden imports. Project builds emit to each workspace's dist directory.
 
 ## Service and browser checks
+
+See [Telegram setup](docs/telegram-local.md) for local mock, signed launch and
+manual device checks. Run `npm run e2e:mock` for the development mock browser test.
 
 After verify, run
 

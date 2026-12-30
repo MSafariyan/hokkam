@@ -1,4 +1,22 @@
 # Contracts (v1 design)
+
+M01 exposes the Colyseus room `match`. Join with the session bearer token
+and lowercase `matchId` using `joinOrCreate`. Rejoin with a fresh authenticated
+join after a process restart. Send `command` with protocolVersion 1, commandId,
+matchId, expectedVersion, and either `selectTrump` with `{suit}` or
+`playCard` with `{cardId}`. Unknown fields are rejected. The server sends
+`ack`, `error`, and `snapshot` messages. Each snapshot contains a public
+projection and only the receiving player's private projection. Send `resync`
+to request a full snapshot. Reuse the identical command and ID after an
+uncertain response. The accepted version in an ACK can precede the latest
+snapshot version.
+
+U01 uses `GET /wallet`, `POST /wallet/claim`, `GET /lobby/tables`,
+`GET /lobby/current` and `POST /lobby/command`. Commands carry a UUID
+`commandId`; lobby commands also carry a validated `intent`. Wallet reads
+include `serverNow` for the display countdown. The current-room projection
+contains an invite only for the private room owner. Reuse the same command ID
+after an uncertain response.
 Implement runtime schemas in packages/contracts and generate/derive typed clients. oRPC naming below denotes logical procedures, not fixed URL routing. Use opaque IDs; UTC ISO timestamps; safe integer JSON numbers for coins, integer version; no raw persistence entities. Keep schema version and backward compatibility explicit.
 
 | Procedure | Input | Output |

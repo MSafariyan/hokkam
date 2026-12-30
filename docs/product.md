@@ -8,4 +8,10 @@ Telegram launch → verified identity → one-time 100-coin grant → lobby (bal
 Identity, wallet and claim, public matchmaking by table tier, private invite room, four-human classic Hokm, secure hidden hands, reconnect, result, history, leaderboard, Persian RTL. No public chat, tournament, AI opponents, spectators, skins shop or multi-region infrastructure initially. Automated timeout fallback (if approved) is not a bot opponent mode. Brand: royal green, gold, cream. Initial product metrics: successful match rate, reconnect success, wallet reconciliation drift, active players and latency; targets are proposals in operations.
 
 ## Open rules
-Exact Hokm variant, first claim eligibility, timeout/abandonment policy, privacy retention and leaderboard tiebreaker are not explicitly approved. See decision registry. Do not infer consent from this document.
+D01 through D05 are approved in the decision registry. D04 specifies indefinite player, private game, audit and wallet ledger retention, soft account deletion and 30-day technical logs. See the linked domain specifications and config/policies.json.
+
+## D05 approved leaderboard
+
+The MVP leaderboard is all-time and requires at least 10 completed matches.
+Sort by wins descending, then win rate descending, then stable internal ID.
+Expose display name, rank and wins. The internal tie-break ID stays private.

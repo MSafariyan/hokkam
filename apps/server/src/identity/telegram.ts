@@ -110,5 +110,10 @@ export function verifyLaunch(
   if (!timingSafeEqual(mac, Buffer.from(hash, "hex"))) reject();
   const age = nowSeconds - Number(date);
   if (age > maxAgeSeconds || age < -futureSkewSeconds) reject();
-  return { ...profile(user), launchHash: hash };
+  const start = fields.get("start_param");
+  return {
+    ...profile(user),
+    launchHash: hash,
+    startParam: start && /^[A-Za-z0-9_-]{1,512}$/.test(start) ? start : null,
+  };
 }

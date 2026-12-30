@@ -9,7 +9,7 @@ const digest = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 
 export function identityService(
-  db: Pick<IdentityDatabase, "issue" | "resolve">,
+  db: Pick<IdentityDatabase, "issue" | "resolve" | "profile">,
   botToken: string,
   clock = Date.now,
 ) {
@@ -17,11 +17,8 @@ export function identityService(
   return {
     async exchange(raw: unknown) {
       const now = clock();
-      const { telegramId, displayName, avatar, launchHash } = verifyLaunch(
-        raw,
-        botToken,
-        Math.floor(now / 1000),
-      );
+      const { telegramId, displayName, avatar, launchHash, startParam } =
+        verifyLaunch(raw, botToken, Math.floor(now / 1000));
       const token = randomBytes(32).toString("hex");
       const expiresAt = new Date(now + sessionMs);
       const outcome = await db.issue(
@@ -37,7 +34,17 @@ export function identityService(
         (playerId) => prepareWallet({ kind: "welcome", playerId }),
       );
       if ("error" in outcome) throw new Error(outcome.error);
-      return { player: outcome.player, token, expiresAt };
+      return { player: outcome.player, token, expiresAt, startParam };
+    },
+    async me(token: unknown) {
+      const actor = await this.authenticate(token);
+      try {
+        const player = await db.profile(actor.playerId);
+        if (player) return player;
+      } catch {
+        throw new Error("TEMPORARY_UNAVAILABLE");
+      }
+      throw new Error("UNAUTHENTICATED");
     },
     async authenticate(token: unknown) {
       if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token))

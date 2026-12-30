@@ -194,8 +194,9 @@ export function lobby(
         tier: number;
         owner_id: string;
         status: string;
+        private: boolean;
       }>(
-        sql`SELECT tier,owner_id,status FROM lobby_rooms WHERE id=${intent.roomId}`,
+        sql`SELECT tier,owner_id,status,private FROM lobby_rooms WHERE id=${intent.roomId}`,
       );
       if (!room || room.status !== "OPEN") throw new LedgerError("WRONG_PHASE");
       const members = await seats(intent.roomId);
@@ -220,7 +221,7 @@ export function lobby(
         );
         result = { roomId: intent.roomId, status: "STARTING" };
       } else {
-        if (room.owner_id === actor) {
+        if (room.owner_id === actor && room.private) {
           await cancel(intent.roomId, room.tier);
           result = { roomId: intent.roomId, status: "CANCELLED" };
         } else {
@@ -236,6 +237,18 @@ export function lobby(
           await tx.execute(
             sql`DELETE FROM lobby_seats WHERE room_id=${intent.roomId} AND player_id=${actor}`,
           );
+          if (room.owner_id === actor) {
+            const remaining = await seats(intent.roomId);
+            if (remaining[0]) {
+              await tx.execute(
+                sql`UPDATE lobby_rooms SET owner_id=${remaining[0].player_id} WHERE id=${intent.roomId}`,
+              );
+            } else {
+              await tx.execute(
+                sql`UPDATE lobby_rooms SET status='CANCELLED' WHERE id=${intent.roomId}`,
+              );
+            }
+          }
           // Reuse vacant seats on the next join.
           result = { roomId: intent.roomId, status: "OPEN" };
         }

@@ -1,4 +1,9 @@
 # Wallet & economy
+
+M02 settles terminal games under the snapshot lock in the same transaction
+as the journal and immutable settlement record. Win and refund use the same
+business key. Replays return the committed command receipt. A reconciliation
+discrepancy blocks posting to the affected account.
 ## Approved
 100 welcome once; 15 per eligible rolling 24h manual claim, no catchup; entry tiers in config; no fees; winner split equally; coins nonredeemable. First claim becomes eligible 86400 seconds after registration (D01 approved). Use server UTC clock, integer values; reject fractional, negative, overflow or client-calculated amounts.
 

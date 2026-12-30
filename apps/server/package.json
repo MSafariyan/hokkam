@@ -4,9 +4,13 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@hokkam/database": "^0.0.0",
-    "hono": "^4.11.0",
+    "@colyseus/core": "^0.18.31",
+    "@colyseus/ws-transport": "^0.18.6",
     "@hokkam/config": "0.0.0",
-    "@hokkam/wallet-engine": "0.0.0"
+    "@hokkam/contracts": "0.0.0",
+    "@hokkam/database": "^0.0.0",
+    "@hokkam/game-engine": "^0.0.0",
+    "@hokkam/wallet-engine": "0.0.0",
+    "hono": "^4.11.0"
   }
 }

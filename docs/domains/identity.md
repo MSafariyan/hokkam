@@ -13,4 +13,9 @@ Use identityService.exchange with the raw query string. A signed launch can be r
 
 The opaque credential authorizes only a player identity. Pass the token to identityService.authenticate for each HTTP request and WS join or reconnect. Ignore actor claims in payloads. Separate room authorization remains required. Do not log credentials, launch strings or database parameters.
 
-W02 adds a one-time welcome journal inside the transaction that upserts the player and issues a session. A fresh verified launch for an existing player reuses the welcome journal, including after a lost response. A player from the identity-only schema receives the grant on the first verified exchange after migration. No production exchange route is mounted.
+W02 adds a one-time welcome journal inside the transaction that upserts the player and issues a session. A fresh verified launch for an existing player reuses the welcome journal, including after a lost response. A player from the identity-only schema receives the grant on the first verified exchange after migration.
+
+I02 mounts the exchange and player profile routes in the configured server
+listener. The client keeps the credential in memory and requests a fresh
+Telegram launch after expiry. Only the verified start parameter selects an
+invite screen. See [local setup and device checks](../telegram-local.md).

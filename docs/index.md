@@ -12,6 +12,8 @@ Status: baseline design, not verified application behavior.
 | [contracts.md](contracts.md) | HTTP and realtime semantics |
 | [data.md](data.md) | schema, transactions and retention |
 | [ux.md](ux.md) | RTL UI and interaction |
+| [roadmap.md](roadmap.md) | future proposals awaiting owner review |
+| [telegram-local.md](telegram-local.md) | local Telegram setup and device checks |
 | [security.md](security.md) | threat model |
 | [operations.md](operations.md) | testing, local setup, release, observability |
 | [adr/0001-foundation.md](adr/0001-foundation.md) | architecture decisions |

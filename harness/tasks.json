@@ -53,7 +53,7 @@
   {
     "id": "G01",
     "title": "Core cards and rules",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "F00"
     ],
@@ -65,7 +65,7 @@
   {
     "id": "G02",
     "title": "Match state machine and projections",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "G01"
     ],
@@ -88,7 +88,7 @@
   {
     "id": "M01",
     "title": "Realtime authoritative play",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "L01",
       "G02",
@@ -100,7 +100,7 @@
   {
     "id": "M02",
     "title": "Settlement and recovery",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "M01",
       "W02"
@@ -113,7 +113,7 @@
   {
     "id": "I02",
     "title": "Telegram integration",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "I01",
       "W02"
@@ -124,7 +124,7 @@
   {
     "id": "U01",
     "title": "Lobby and wallet UI",
-    "status": "todo",
+    "status": "done",
     "dependsOn": [
       "W03",
       "L01",

@@ -1,0 +1,199 @@
+import { randomUUID } from "node:crypto";
+import { Room, ServerError, type Client } from "@colyseus/core";
+import { isUuid, parsePlayCommand } from "@hokkam/contracts";
+import {
+  projectPrivate,
+  projectPublic,
+  type MatchState,
+} from "@hokkam/game-engine";
+import type { matchService } from "./match-service.js";
+
+type Actor = { playerId: string; matchId: string; generation: string };
+type Service = ReturnType<typeof matchService>;
+function failure(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  return [
+    "FORBIDDEN",
+    "NOT_FOUND",
+    "IDEMPOTENCY_CONFLICT",
+    "STALE_VERSION",
+    "UNAUTHENTICATED",
+  ].includes(message)
+    ? message
+    : "TEMPORARY_UNAVAILABLE";
+}
+export function matchRoom(
+  service: Service,
+  identity: { authenticate(token: unknown): Promise<{ playerId: string }> },
+): new () => Room {
+  return class MatchRoom extends Room {
+    private matchId = "";
+    private queue: Promise<void> = Promise.resolve();
+    private pending = 0;
+    private published = -1;
+    private actors = new Map<string, Actor>();
+    private rates = new Map<string, { since: number; count: number }>();
+    static override async onAuth(
+      token: string,
+      options: { matchId?: unknown },
+    ) {
+      try {
+        if (!isUuid(options?.matchId)) throw new Error("FORBIDDEN");
+        const { playerId } = await identity.authenticate(token);
+        await service.load(options.matchId, playerId);
+        return { playerId, matchId: options.matchId };
+      } catch {
+        throw new ServerError(401, "UNAUTHENTICATED");
+      }
+    }
+    override onCreate(options: { matchId?: unknown }) {
+      if (!isUuid(options?.matchId))
+        throw new ServerError(400, "INVALID_INPUT");
+      this.matchId = options.matchId;
+      this.roomId = options.matchId;
+      this.maxClients = 8;
+      this.onMessage("command", (client, raw: unknown) =>
+        this.enqueue(client, raw),
+      );
+      this.onMessage("resync", (client) =>
+        this.enqueue(client, undefined, true),
+      );
+      this.clock.setInterval(() => {
+        if (this.pending < 80)
+          void this.schedule(async () => {
+            const result = await service.step(this.matchId, { kind: "tick" });
+            if (result.ok) this.publish(result.state);
+          }).catch(() => {});
+      }, 1000);
+    }
+    private schedule(work: () => Promise<void>) {
+      const operation = this.queue.then(work);
+      this.queue = operation.catch(() => {});
+      return operation;
+    }
+    override async onJoin(client: Client) {
+      const auth = client.auth as
+        { playerId: string; matchId: string } | undefined;
+      if (!auth || auth.matchId !== this.matchId)
+        throw new ServerError(403, "FORBIDDEN");
+      await this.schedule(async () => {
+        const actor = { ...auth, generation: randomUUID() };
+        const result = await service.connection(
+          this.matchId,
+          actor.playerId,
+          actor.generation,
+          "connect",
+        );
+        if (!result.ok) throw new ServerError(403, "FORBIDDEN");
+        for (const peer of this.clients) {
+          if (this.actors.get(peer.sessionId)?.playerId === actor.playerId) {
+            this.actors.delete(peer.sessionId);
+            peer.leave(4000);
+          }
+        }
+        this.actors.set(client.sessionId, actor);
+        this.publish(result.state);
+        this.sendSnapshot(client, result.state);
+      });
+    }
+    override onLeave(client: Client) {
+      const actor = this.actors.get(client.sessionId);
+      this.actors.delete(client.sessionId);
+      this.rates.delete(client.sessionId);
+      if (actor)
+        void this.schedule(async () => {
+          const result = await service.connection(
+            this.matchId,
+            actor.playerId,
+            actor.generation,
+            "disconnect",
+          );
+          if (result.ok) this.publish(result.state);
+        }).catch(() => {});
+    }
+    private sendSnapshot(client: Client, state: MatchState) {
+      const actor = this.actors.get(client.sessionId);
+      if (!actor) return;
+      const own = projectPrivate(state, actor.playerId);
+      if (!own) return;
+      const publicState = projectPublic(state);
+      client.send("snapshot", {
+        public: {
+          ...publicState,
+          settlement:
+            state.phase === "MATCH_COMPLETED"
+              ? "SETTLED"
+              : publicState.settlement,
+        },
+        private: own,
+      });
+    }
+    private publish(state: MatchState) {
+      if (state.version <= this.published) return;
+      this.published = state.version;
+      for (const peer of this.clients) this.sendSnapshot(peer, state);
+    }
+    private enqueue(client: Client, raw: unknown, resync = false) {
+      const now = Date.now();
+      let rate = this.rates.get(client.sessionId);
+      if (!rate || now - rate.since >= 1000) {
+        rate = { since: now, count: 0 };
+        this.rates.set(client.sessionId, rate);
+      }
+      if (++rate.count > 20 || this.pending >= 80) {
+        client.send("error", { code: "RATE_LIMITED", retryable: true });
+        return;
+      }
+      this.pending++;
+      void this.schedule(async () => {
+        const actor = this.actors.get(client.sessionId);
+        if (!actor) return;
+        if (resync) {
+          const result = await service.step(this.matchId, { kind: "tick" });
+          if (result.ok) {
+            this.publish(result.state);
+            this.sendSnapshot(client, result.state);
+          }
+          return;
+        }
+        const cmd = parsePlayCommand(raw);
+        if (!cmd || cmd.matchId !== this.matchId) {
+          client.send("error", { code: "INVALID_INPUT", retryable: false });
+          return;
+        }
+        const result = await service.command(
+          this.matchId,
+          actor.playerId,
+          actor.generation,
+          cmd,
+        );
+        if (!result.ok) {
+          client.send("error", {
+            commandId: cmd.commandId,
+            code: result.code,
+            currentVersion: result.version,
+            retryable: false,
+          });
+          return;
+        }
+        client.send("ack", {
+          commandId: cmd.commandId,
+          version: result.version,
+          outcome: "ACCEPTED",
+        });
+        this.publish(result.state);
+        if (result.duplicate) this.sendSnapshot(client, result.state);
+      })
+        .catch((error) => {
+          const code = failure(error);
+          client.send("error", {
+            code,
+            retryable: code === "TEMPORARY_UNAVAILABLE",
+          });
+        })
+        .finally(() => {
+          this.pending--;
+        });
+    }
+  };
+}
