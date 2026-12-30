@@ -7,6 +7,7 @@
     "dev": "vite"
   },
   "dependencies": {
+    "@colyseus/sdk": "^0.18.11",
     "@hokkam/config": "0.0.0",
     "@hokkam/contracts": "0.0.0",
     "react": "^19.2.0",

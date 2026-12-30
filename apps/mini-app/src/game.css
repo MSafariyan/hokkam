@@ -1,0 +1,288 @@
+.game {
+  display: grid;
+  gap: 16px;
+  padding-top: 20px;
+}
+.game-heading,
+.game-status,
+.score-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.score-strip {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 12px 22px;
+}
+.score-strip > div {
+  display: grid;
+  text-align: center;
+  gap: 2px;
+}
+.score-strip strong {
+  color: var(--gold);
+  font-size: 27px;
+  line-height: 1.3;
+}
+.score-divider,
+.game-status span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.felt {
+  direction: ltr;
+  position: relative;
+  display: grid;
+  grid-template-areas: ". top ." "left center right" ". bottom .";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 12px;
+  min-height: 320px;
+  padding: 20px;
+  border: 5px double #a88b4d;
+  border-radius: 42px;
+  background: radial-gradient(ellipse at center, #24573c, #123b29 65%, #10271d);
+  box-shadow:
+    inset 0 0 40px #071b11aa,
+    0 8px 24px #0003;
+  color: #f5ead2;
+}
+.table-player {
+  direction: rtl;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+}
+.table-player.top {
+  grid-area: top;
+}
+.table-player.left {
+  grid-area: left;
+}
+.table-player.right {
+  grid-area: right;
+}
+.table-player.bottom {
+  grid-area: bottom;
+}
+.player-medallion {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #a88b4d;
+  border-radius: 50%;
+  background: #173528;
+  color: #e0bb69;
+  font-size: 19px;
+}
+.table-player.active .player-medallion {
+  outline: 3px solid #e0bb69;
+  outline-offset: 3px;
+  box-shadow: 0 0 16px #e0bb6966;
+}
+.player-label {
+  display: grid;
+  gap: 2px;
+  max-width: 100%;
+}
+.player-label b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-label small {
+  color: #c5d3be;
+  font-size: 11px;
+}
+.hakem-mark {
+  position: absolute;
+  top: -8px;
+  right: calc(50% + 12px);
+  color: #e0bb69;
+}
+.table-center {
+  grid-area: center;
+  display: grid;
+  place-items: center;
+  min-height: 86px;
+  width: 100%;
+}
+.felt-emblem {
+  color: #d3af5b55;
+  font:
+    65px Georgia,
+    serif;
+  border: 1px solid #d3af5b33;
+  border-radius: 50%;
+  width: 86px;
+  height: 86px;
+  display: grid;
+  place-items: center;
+}
+.trick-cards,
+.hand {
+  display: flex;
+  align-items: center;
+}
+.trick-cards {
+  justify-content: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.played-card {
+  width: clamp(30px, 5vw, 56px);
+  aspect-ratio: 0.7;
+}
+.game-status {
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.hand-panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--surface);
+}
+.hand {
+  gap: 5px;
+  overflow-x: auto;
+  padding: 7px 4px 12px;
+  scrollbar-color: var(--gold) var(--surface);
+}
+.hand-card {
+  flex: 0 0 clamp(48px, 6vw, 74px);
+  min-height: 0;
+  aspect-ratio: 0.7;
+  padding: 0;
+  border: 2px solid transparent;
+  background: none;
+  border-radius: 8px;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease;
+}
+.hand-card.legal {
+  border-color: #e0bb69;
+}
+.hand-card:hover,
+.hand-card:focus-visible {
+  transform: translateY(-3px);
+}
+.card-face {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: #fff4dc;
+  color: #183029;
+  border: 1px solid #b59d69;
+  border-radius: 6px;
+  box-shadow: 0 2px 4px #0003;
+  font-family: Georgia, serif;
+}
+.card-face.red {
+  color: #a34138;
+}
+.card-corner {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  font-size: clamp(11px, 1.6vw, 18px);
+  line-height: 1;
+  font-weight: 700;
+  display: grid;
+  justify-items: center;
+}
+.card-corner small {
+  color: inherit;
+  font-size: 0.8em;
+}
+.card-symbol {
+  font-size: clamp(20px, 3vw, 38px);
+}
+.round-result {
+  border-inline-start: 3px solid var(--gold);
+  padding: 8px 12px;
+  color: var(--muted);
+  background: var(--surface);
+  border-radius: 6px;
+}
+.result-panel {
+  text-align: center;
+  justify-items: center;
+  padding: 28px;
+  border-color: var(--gold);
+}
+.result-panel h3 {
+  color: var(--gold);
+  font-size: 24px;
+}
+.game-loading {
+  margin-top: 20px;
+}
+@media (max-width: 540px) {
+  .game {
+    gap: 10px;
+    padding-top: 12px;
+  }
+  .felt {
+    min-height: 255px;
+    padding: 10px 5px;
+    gap: 6px;
+    border-radius: 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+  .player-medallion {
+    width: 30px;
+    height: 30px;
+    font-size: 15px;
+  }
+  .player-label b {
+    font-size: 12px;
+  }
+  .player-label small {
+    font-size: 10px;
+  }
+  .hand-panel {
+    padding: 10px;
+  }
+  .hand {
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 4px;
+  }
+  .hand-card {
+    flex: 0 0 calc((100% - 20px) / 6);
+    min-width: 44px;
+  }
+  .score-strip {
+    padding: 8px 14px;
+  }
+  .game-status {
+    padding: 8px 10px;
+    gap: 5px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand-card {
+    transition: none;
+  }
+  .hand-card:hover,
+  .hand-card:focus-visible {
+    transform: none;
+  }
+}

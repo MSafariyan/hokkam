@@ -62,7 +62,7 @@ export function matchRoom(
         if (this.pending < 80)
           void this.schedule(async () => {
             const result = await service.step(this.matchId, { kind: "tick" });
-            if (result.ok) this.publish(result.state);
+            if (result.ok) await this.publish(result.state);
           }).catch(() => {});
       }, 1000);
     }
@@ -92,8 +92,8 @@ export function matchRoom(
           }
         }
         this.actors.set(client.sessionId, actor);
-        this.publish(result.state);
-        this.sendSnapshot(client, result.state);
+        await this.publish(result.state);
+        await this.sendSnapshot(client, result.state);
       });
     }
     override onLeave(client: Client) {
@@ -108,30 +108,38 @@ export function matchRoom(
             actor.generation,
             "disconnect",
           );
-          if (result.ok) this.publish(result.state);
+          if (result.ok) await this.publish(result.state);
         }).catch(() => {});
     }
-    private sendSnapshot(client: Client, state: MatchState) {
+    private async sendSnapshot(client: Client, state: MatchState) {
       const actor = this.actors.get(client.sessionId);
       if (!actor) return;
       const own = projectPrivate(state, actor.playerId);
       if (!own) return;
       const publicState = projectPublic(state);
+      const details =
+        state.handIndex > 0 || state.phase === "MATCH_COMPLETED"
+          ? await service.details(state, actor.playerId)
+          : null;
+      if (this.actors.get(client.sessionId) !== actor) return;
       client.send("snapshot", {
         public: {
           ...publicState,
           settlement:
             state.phase === "MATCH_COMPLETED"
-              ? "SETTLED"
+              ? details?.settlement
+                ? "SETTLED"
+                : "PENDING"
               : publicState.settlement,
         },
         private: own,
+        details,
       });
     }
-    private publish(state: MatchState) {
+    private async publish(state: MatchState) {
       if (state.version <= this.published) return;
+      for (const peer of this.clients) await this.sendSnapshot(peer, state);
       this.published = state.version;
-      for (const peer of this.clients) this.sendSnapshot(peer, state);
     }
     private enqueue(client: Client, raw: unknown, resync = false) {
       const now = Date.now();
@@ -151,8 +159,8 @@ export function matchRoom(
         if (resync) {
           const result = await service.step(this.matchId, { kind: "tick" });
           if (result.ok) {
-            this.publish(result.state);
-            this.sendSnapshot(client, result.state);
+            await this.publish(result.state);
+            await this.sendSnapshot(client, result.state);
           }
           return;
         }
@@ -181,8 +189,8 @@ export function matchRoom(
           version: result.version,
           outcome: "ACCEPTED",
         });
-        this.publish(result.state);
-        if (result.duplicate) this.sendSnapshot(client, result.state);
+        await this.publish(result.state);
+        if (result.duplicate) await this.sendSnapshot(client, result.state);
       })
         .catch((error) => {
           const code = failure(error);

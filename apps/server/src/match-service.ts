@@ -23,7 +23,7 @@ const context = (nowMs: number) => ({
 });
 type Db = Pick<
   IdentityDatabase,
-  "loadMatch" | "changeMatch" | "startingMatches"
+  "loadMatch" | "changeMatch" | "startingMatches" | "gameDetails"
 >;
 
 function settlement(
@@ -262,5 +262,19 @@ export function matchService(db: Db, clock = Date.now) {
       },
     );
   }
-  return { load, step, command, sweep, connection, refundUnrecoverable };
+  return {
+    load,
+    step,
+    command,
+    sweep,
+    connection,
+    refundUnrecoverable,
+    details: (state: MatchState, actor: string) =>
+      db.gameDetails(
+        state.matchId,
+        actor,
+        state.version,
+        state.phase === "MATCH_COMPLETED",
+      ),
+  };
 }

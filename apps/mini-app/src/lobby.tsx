@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { LobbyCommand } from "@hokkam/contracts";
+import { isUuid, type LobbyCommand } from "@hokkam/contracts";
+import { Game } from "./game.js";
 import { ApiError, lobbyApi, parseInvite } from "./lobby-api.js";
 import type { Route, Session } from "./launch.js";
 
@@ -47,6 +48,15 @@ export function Lobby({
     return lobbyApi(session);
   }, [session]);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const gameKey = "hokkam:match:" + session.player.playerId;
+  const [gameId, setGameId] = useState<string | null>(() => {
+    try {
+      const saved = sessionStorage.getItem(gameKey);
+      return isUuid(saved) ? saved : null;
+    } catch {
+      return null;
+    }
+  });
   const [fresh, setFresh] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
@@ -80,6 +90,14 @@ export function Lobby({
       const data = await (await api).snapshot();
       if (live.current) {
         setSnapshot(data);
+        if (data.room?.status === "STARTING") {
+          setGameId(data.room.roomId);
+          try {
+            sessionStorage.setItem(gameKey, data.room.roomId);
+          } catch {
+            /* optional recovery */
+          }
+        }
         setFresh(true);
         setNow(performance.now());
       }
@@ -87,7 +105,7 @@ export function Lobby({
       if (live.current) setFresh(false);
       throw failure;
     }
-  }, [api]);
+  }, [api, gameKey]);
 
   useEffect(() => {
     live.current = true;
@@ -190,6 +208,22 @@ export function Lobby({
       setNotice("کپی خودکار ممکن نشد. کد دعوت را انتخاب و کپی کنید.");
     }
   }
+  if (gameId)
+    return (
+      <Game
+        session={session}
+        matchId={gameId}
+        onExit={() => {
+          try {
+            sessionStorage.removeItem(gameKey);
+          } catch {
+            /* optional recovery */
+          }
+          setGameId(null);
+          void refresh().catch(report);
+        }}
+      />
+    );
   return (
     <div className="lobby">
       <div className="welcome">

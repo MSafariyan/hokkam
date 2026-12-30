@@ -27,4 +27,6 @@ const timer = setInterval(() => {
 timer.unref();
 realtime.define("match", matchRoom(matches, identity)).filterBy(["matchId"]);
 await realtime.serverless();
-http.listen(0, "127.0.0.1", () => process.send({ port: http.address().port }));
+http.listen(Number(process.env.TEST_PORT ?? 0), "127.0.0.1", () =>
+  process.send({ port: http.address().port }),
+);
