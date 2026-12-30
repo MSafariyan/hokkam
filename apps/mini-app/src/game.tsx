@@ -1,15 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { GameSeat, GameSnapshot, GameSuit } from "@hokkam/contracts";
+import { turnDurationMs } from "@hokkam/config";
 import { useGameConnection } from "./game-connection.js";
 import type { Session } from "./launch.js";
 import { orderedHand, sameTeam, seatPosition } from "./table-view.js";
+import {
+  CardFace,
+  ConnectionSignal,
+  HakemCrown,
+  PlayerCardFan,
+  TurnMedallion,
+  TrickCollection,
+  TrumpIndicator,
+  StatusBadge,
+  cardSuits as suits,
+} from "./design-ui.js";
 
-const suits: Record<GameSuit, { symbol: string; name: string }> = {
-  S: { symbol: "♠", name: "پیک" },
-  H: { symbol: "♥", name: "دل" },
-  D: { symbol: "♦", name: "خشت" },
-  C: { symbol: "♣", name: "گشنیز" },
-};
 const ranks: Record<string, string> = {
   A: "آس",
   K: "شاه",
@@ -29,22 +35,6 @@ const number = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
 const suitOf = (card: string) => card[1] as GameSuit;
 const cardName = (card: string) =>
   ranks[card[0]!] + " " + suits[suitOf(card)].name;
-function CardFace({ card }: { card: string }) {
-  const suit = suitOf(card);
-  return (
-    <span
-      className={"card-face " + (suit === "H" || suit === "D" ? "red" : "")}
-      dir="ltr"
-      aria-hidden="true"
-    >
-      <span className="card-corner">
-        {card[0] === "T" ? "10" : card[0]}
-        <small>{suits[suit].symbol}</small>
-      </span>
-      <span className="card-symbol">{suits[suit].symbol}</span>
-    </span>
-  );
-}
 const errors: Record<string, string> = {
   ILLEGAL_CARD: "این کارت مجاز نیست. کارت‌های مشخص‌شده را انتخاب کنید.",
   NOT_YOUR_TURN: "هنوز نوبت شما نیست.",
@@ -82,14 +72,12 @@ export function GameResult({
         <>
           <p role="status">
             {settlement.casual
-              ? "نتیجه تأیید شد"
+              ? "نتیجه بازی دوستانه ثبت شد"
               : settlement.outcome === "REFUND"
                 ? "بازپرداخت تأیید شد"
                 : "تسویه تأیید شد"}
           </p>
-          {settlement.casual ? (
-            <p>بدون تغییر موجودی</p>
-          ) : (
+          {!settlement.casual && (
             <p>
               سکه واریزشده {number(settlement.credited)} · تغییر خالص{" "}
               {number(settlement.netDelta)}
@@ -112,21 +100,34 @@ export function Game({
   matchId: string;
   onExit: () => void;
 }) {
-  const { snapshot, connection, notice, busy, submit, reconnect } =
-    useGameConnection(session, matchId);
+  const {
+    snapshot,
+    connection,
+    signal,
+    clock,
+    notice,
+    busy,
+    submit,
+    reconnect,
+  } = useGameConnection(session, matchId);
   const [localNotice, setLocalNotice] = useState("");
-  const [now, setNow] = useState(Date.now());
+  const [selectedCard, setSelectedCard] = useState<string | null>(null);
+  const [now, setNow] = useState(performance.now());
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const timer = setInterval(() => setNow(performance.now()), 250);
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
     setLocalNotice("");
+    setSelectedCard(null);
   }, [snapshot?.public.version]);
   if (!snapshot || connection !== "online")
     return (
       <section className="game-loading panel" aria-live="polite">
         <span className="eyebrow">میز بازی</span>
+        <ConnectionSignal
+          level={connection === "connecting" ? "unknown" : "disconnected"}
+        />
         <h2>
           {connection === "replaced"
             ? "بازی در اتصال دیگری باز شد"
@@ -148,12 +149,24 @@ export function Game({
   const { public: table, private: own, details } = snapshot;
   const myTurn = table.activeSeat === own.seat;
   const terminal = table.phase === "MATCH_COMPLETED";
+  const serverNow = clock.serverMs + Math.max(0, now - clock.localMs);
   const remaining =
     table.deadlineAtMs === null
       ? null
-      : Math.max(0, Math.ceil((table.deadlineAtMs - now) / 1000));
+      : Math.max(0, Math.ceil((table.deadlineAtMs - serverNow) / 1000));
   const position = (seat: GameSeat) => seatPosition(seat, own.seat);
+  const fraction =
+    table.deadlineAtMs === null
+      ? null
+      : Math.max(
+          0,
+          Math.min(1, (table.deadlineAtMs - serverNow) / turnDurationMs),
+        );
   function select(card: string) {
+    if (table.deadlineAtMs === null) {
+      setLocalNotice("بازی موقتاً متوقف است.");
+      return;
+    }
     if (!myTurn || table.phase !== "PLAYING_TRICK") {
       setLocalNotice("هنوز نوبت بازی کارت شما نیست.");
       return;
@@ -180,22 +193,23 @@ export function Game({
       data-turn={myTurn && table.deadlineAtMs !== null ? "true" : "false"}
       data-seat={own.seat}
     >
-      <div className="game-heading">
-        <div>
-          <span className="eyebrow">میز حکام</span>
-          <h2>{terminal ? "نتیجه بازی" : "بازی چهار نفره"}</h2>
+      <h2 className="sr-only">میز بازی</h2>
+      <div className="score-area">
+        <div className="signal-position">
+          <ConnectionSignal level={signal.level} />
         </div>
-        <span className="online">متصل</span>
-      </div>
-      <div className="score-strip" aria-label="امتیاز تیم‌ها">
-        <div>
-          <small>تیم شما</small>
-          <strong dir="ltr">{table.matchPoints[own.seat % 2]}</strong>
-        </div>
-        <span className="score-divider">امتیاز بازی</span>
-        <div>
-          <small>تیم حریف</small>
-          <strong dir="ltr">{table.matchPoints[1 - (own.seat % 2)]}</strong>
+        <div className="score-strip" aria-label="امتیاز تیم‌ها">
+          <div>
+            <small>تیم شما</small>
+            <strong dir="ltr">{table.matchPoints[own.seat % 2]}</strong>
+          </div>
+          <span className="sr-only">
+            امتیاز بازی · دور {number(table.handIndex + 1)}
+          </span>
+          <div>
+            <small>تیم حریف</small>
+            <strong dir="ltr">{table.matchPoints[1 - (own.seat % 2)]}</strong>
+          </div>
         </div>
       </div>
       {terminal ? (
@@ -208,6 +222,7 @@ export function Game({
       ) : (
         <>
           <div className="felt" aria-label="جایگاه بازیکنان و کارت‌های روی میز">
+            <TrumpIndicator suit={table.trump} />
             {table.seats.map((player) => (
               <div
                 key={player.seat}
@@ -219,27 +234,50 @@ export function Game({
                   (table.activeSeat === player.seat ? " active" : "")
                 }
               >
-                <span className="player-medallion" aria-hidden="true">
-                  {player.displayName.slice(0, 1)}
-                </span>
+                <TurnMedallion
+                  name={player.displayName}
+                  fraction={table.activeSeat === player.seat ? fraction : null}
+                />
                 <span className="player-label">
                   <b>{player.seat === own.seat ? "شما" : player.displayName}</b>
-                  <small>
-                    {player.seat === own.seat
-                      ? "جایگاه شما"
-                      : sameTeam(player.seat, own.seat)
-                        ? "هم‌تیمی"
-                        : "حریف"}{" "}
-                    · {number(player.cardCount)} کارت
-                  </small>
+                  {table.activeSeat === player.seat &&
+                    table.deadlineAtMs !== null && (
+                      <span className="turn-caption">
+                        {myTurn ? "نوبت شماست" : "در انتظار حرکت بازیکن"}
+                      </span>
+                    )}
                 </span>
-                {table.hakem === player.seat && (
-                  <span className="hakem-mark" aria-label="حاکم">
-                    <span aria-hidden="true">♛</span> حاکم
-                  </span>
+                {player.seat === own.seat ? (
+                  <span className="seat-fan-space" aria-hidden="true" />
+                ) : (
+                  <PlayerCardFan count={player.cardCount} />
                 )}
+                <span className="sr-only seat-description">
+                  {player.seat === own.seat
+                    ? "جایگاه شما"
+                    : sameTeam(player.seat, own.seat)
+                      ? "هم‌تیمی"
+                      : "حریف"}
+                  {" · "}
+                  {number(player.cardCount)} کارت
+                  {table.activeSeat === player.seat ? " · نوبت" : ""}
+                  {table.activeSeat === player.seat && remaining !== null
+                    ? ` · ${number(remaining)} ثانیه باقی‌مانده`
+                    : ""}
+                </span>
+                {table.hakem === player.seat && <HakemCrown />}
               </div>
             ))}
+            <TrickCollection
+              team="own"
+              count={table.handTricks[own.seat % 2]!}
+              handIndex={table.handIndex}
+            />
+            <TrickCollection
+              team="opponent"
+              count={table.handTricks[1 - (own.seat % 2)]!}
+              handIndex={table.handIndex}
+            />
             <div className="table-center">
               {table.trick.length ? (
                 <div className="trick-cards" aria-label="کارت‌های دور جاری">
@@ -267,23 +305,16 @@ export function Game({
               )}
             </div>
           </div>
-          <div className="game-status" role="status">
-            <b>
-              {table.deadlineAtMs === null
-                ? "بازی موقتاً متوقف است"
-                : myTurn
-                  ? "نوبت شماست"
-                  : "در انتظار حرکت بازیکن"}
-            </b>
-            <span>
-              خال حکم: {table.trump ? suits[table.trump].name : "انتخاب نشده"}
-            </span>
-            <span>
-              دور {number(table.handIndex + 1)} · دست{" "}
-              {number(table.handTricks[0] + table.handTricks[1] + 1)}
-            </span>
-            {remaining !== null && <span>زمان {number(remaining)} ثانیه</span>}
+          <div className="sr-only" role="status">
+            {table.deadlineAtMs === null
+              ? "بازی موقتاً متوقف است"
+              : myTurn
+                ? "نوبت شماست"
+                : "در انتظار حرکت بازیکن"}
           </div>
+          {table.deadlineAtMs === null && (
+            <StatusBadge tone="warning">بازی موقتاً متوقف است</StatusBadge>
+          )}
           {own.canSelectTrump && (
             <div className="trump-picker panel">
               <h3>انتخاب خال حکم</h3>
@@ -303,30 +334,56 @@ export function Game({
             </div>
           )}
           <section className="hand-panel" aria-label="کارت‌های شما">
-            <div className="section-heading">
-              <h3>کارت‌های شما</h3>
-              <small>
-                دور {number(table.handIndex + 1)} ·{" "}
-                {number(table.handTricks[own.seat % 2]!)} دست تیم شما ·{" "}
-                {number(table.handTricks[1 - (own.seat % 2)]!)} دست حریف
-              </small>
-            </div>
             {own.ownCards.length ? (
-              <div className="hand" dir="ltr">
-                {orderedHand(own.ownCards).map((card) => (
+              <div
+                className="hand"
+                dir="ltr"
+                style={
+                  {
+                    "--hand-gaps": Math.max(1, own.ownCards.length - 1),
+                  } as CSSProperties
+                }
+              >
+                {orderedHand(own.ownCards).map((card, i) => (
                   <button
                     key={card}
                     data-card={card}
+                    style={
+                      {
+                        "--arc": `${(4 * Math.abs(i - (own.ownCards.length - 1) / 2)) / Math.max(1, (own.ownCards.length - 1) / 2)}px`,
+                      } as CSSProperties
+                    }
                     className={
                       "hand-card" +
-                      (own.legalCardIds.includes(card) ? " legal" : "")
+                      (myTurn &&
+                      table.phase === "PLAYING_TRICK" &&
+                      table.deadlineAtMs !== null &&
+                      own.legalCardIds.includes(card)
+                        ? " legal"
+                        : " unavailable") +
+                      (selectedCard === card ? " selected" : "")
                     }
                     aria-label={cardName(card)}
+                    aria-pressed={selectedCard === card}
                     aria-disabled={
-                      busy || !myTurn || !own.legalCardIds.includes(card)
+                      busy ||
+                      !myTurn ||
+                      table.phase !== "PLAYING_TRICK" ||
+                      table.deadlineAtMs === null ||
+                      !own.legalCardIds.includes(card)
                     }
                     onClick={() => {
-                      if (!busy) select(card);
+                      if (busy) return;
+                      if (
+                        window.matchMedia("(pointer: coarse)").matches &&
+                        myTurn &&
+                        table.phase === "PLAYING_TRICK" &&
+                        table.deadlineAtMs !== null &&
+                        own.legalCardIds.includes(card)
+                      ) {
+                        setSelectedCard(card);
+                        setLocalNotice("");
+                      } else select(card);
                     }}
                   >
                     <CardFace card={card} />
@@ -334,9 +391,20 @@ export function Game({
                 ))}
               </div>
             ) : (
-              <p className="muted">کارت‌ها پس از انتخاب حکم پخش می‌شوند.</p>
+              <p className="sr-only">کارت‌ها پس از انتخاب حکم پخش می‌شوند.</p>
             )}
           </section>
+          {selectedCard &&
+            myTurn &&
+            own.legalCardIds.includes(selectedCard) && (
+              <button
+                className="play-selected"
+                disabled={busy}
+                onClick={() => select(selectedCard)}
+              >
+                بازی کارت انتخاب‌شده
+              </button>
+            )}
         </>
       )}
       {round && (

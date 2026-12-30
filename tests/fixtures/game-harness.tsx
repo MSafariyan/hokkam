@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { Game, GameResult } from "../../apps/mini-app/src/game.js";
 import type { GameSnapshot } from "@hokkam/contracts";
 import "../../apps/mini-app/src/style.css";
+import "../../apps/mini-app/src/tokens.css";
 import "../../apps/mini-app/src/game.css";
 
 const root = document.getElementById("root");

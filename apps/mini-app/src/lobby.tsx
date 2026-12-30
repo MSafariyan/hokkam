@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isUuid, type LobbyCommand } from "@hokkam/contracts";
 import { Game } from "./game.js";
+import { Brand, CoinIcon } from "./design-ui.js";
 import { HistoryPanel } from "./history.js";
 import { ApiError, lobbyApi, parseInvite } from "./lobby-api.js";
 import type { Route, Session } from "./launch.js";
 
 type Snapshot = Awaited<ReturnType<ReturnType<typeof lobbyApi>["snapshot"]>>;
 type Pending = { id: string; intent: LobbyCommand | "claim" };
+export type LobbyView =
+  "home" | "wallet" | "history" | "profile" | "public" | "private";
+const tierNames = ["نوآیین", "هماورد", "سالار", "شهریار"];
 const digits = new Intl.NumberFormat("fa-IR");
 const n = (value: number) => digits.format(value);
 const messages: Record<string, string> = {
@@ -32,10 +36,14 @@ function countdown(ms: number) {
 export function Lobby({
   session,
   route,
+  view,
+  onView,
   onExpired,
 }: {
   session: Session;
   route: Route;
+  view: LobbyView;
+  onView: (view: LobbyView) => void;
   onExpired: () => void;
 }) {
   const api = useMemo(async () => {
@@ -49,7 +57,6 @@ export function Lobby({
     return lobbyApi(session);
   }, [session]);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const gameKey = "hokkam:match:" + session.player.playerId;
   const [gameId, setGameId] = useState<string | null>(() => {
     try {
@@ -150,6 +157,7 @@ export function Lobby({
         setInvite(null);
       }
       await refresh();
+      if (action.intent === "claim") setNotice("پاداش روزانه دریافت شد.");
     } catch (failure) {
       // A lost response may have committed. Retry the same command ID.
       const uncertain =
@@ -223,56 +231,27 @@ export function Lobby({
         }}
       />
     );
-  if (historyOpen)
+  if (view === "history")
+    return <HistoryPanel session={session} onExit={() => onView("profile")} />;
+  if (view === "profile")
     return (
-      <HistoryPanel session={session} onExit={() => setHistoryOpen(false)} />
+      <section className="panel wallet-view" aria-labelledby="profile-title">
+        <h2 id="profile-title">دربار</h2>
+        <p>نمایه بازیکن به‌زودی در دسترس خواهد بود.</p>
+        <button className="quiet" onClick={() => onView("history")}>
+          تاریخچه و رتبه‌بندی
+        </button>
+      </section>
     );
-  return (
-    <div className="lobby">
-      <div className="welcome">
-        <span>سلام {session.player.displayName}</span>
-        <span className="online">باشگاه بازی</span>
-      </div>
-      <button className="quiet" onClick={() => setHistoryOpen(true)}>
-        تاریخچه و رتبه‌بندی
-      </button>
-      {error && (
-        <div className="alert" role="alert">
-          {error}
-          {!pending && (
-            <button
-              className="quiet"
-              onClick={() => void retryLoad()}
-              disabled={busy}
-            >
-              تلاش دوباره
-            </button>
-          )}
-        </div>
-      )}
-      {pending && !busy && (
-        <div className="alert" role="status">
-          نتیجه درخواست مشخص نیست.
-          <button onClick={() => void run(pending)}>پیگیری همان درخواست</button>
-        </div>
-      )}
-      {notice && <p role="status">{notice}</p>}
-      {!snapshot ? (
-        <p role="status">
-          {busy || !error ? "در حال دریافت اطلاعات…" : "اطلاعات در دسترس نیست."}
-        </p>
-      ) : (
-        <>
-          <section className="wallet-card" aria-labelledby="wallet-title">
-            <div className="wallet-head">
-              <div>
-                <span className="eyebrow">کیف پول</span>
-                <h2 id="wallet-title">موجودی سکه</h2>
-              </div>
-              <span className="coin" aria-hidden="true">
-                ◆
-              </span>
-            </div>
+  if (view === "wallet")
+    return (
+      <section className="wallet-view panel" aria-labelledby="wallet-title">
+        <button className="quiet" onClick={() => onView("home")}>
+          بازگشت به خانه
+        </button>
+        <h2 id="wallet-title">کیف پول</h2>
+        {snapshot ? (
+          <>
             <div className="balances">
               <div>
                 <strong>{n(snapshot.wallet.available)}</strong>
@@ -299,14 +278,103 @@ export function Lobby({
                   )}
                 </small>
               </div>
+            </div>
+            {error && <p role="alert">{error}</p>}
+            {notice && <p role="status">{notice}</p>}
+            {pending && !busy && (
+              <button onClick={() => void run(pending)}>
+                پیگیری همان درخواست
+              </button>
+            )}
+            {!fresh && (
+              <button onClick={() => void retryLoad()}>تلاش دوباره</button>
+            )}
+          </>
+        ) : (
+          <p role="status">{error || "در حال دریافت اطلاعات…"}</p>
+        )}
+      </section>
+    );
+  return (
+    <div className="lobby">
+      {view === "home" && (
+        <Brand
+          onClaim={
+            snapshot && fresh && remaining <= 0 ? () => act("claim") : undefined
+          }
+          claiming={busy || !!pending}
+        />
+      )}
+      {error && (
+        <div className="alert" role="alert">
+          {error}
+          {!pending && (
+            <button
+              className="quiet"
+              onClick={() => void retryLoad()}
+              disabled={busy}
+            >
+              تلاش دوباره
+            </button>
+          )}
+        </div>
+      )}
+      {pending && !busy && (
+        <div className="alert" role="status">
+          نتیجه درخواست مشخص نیست.
+          <button onClick={() => void run(pending)}>پیگیری همان درخواست</button>
+        </div>
+      )}
+      {notice && (
+        <p className="toast" role="status">
+          {notice}
+        </p>
+      )}
+      {!snapshot ? (
+        <p role="status">
+          {busy || !error ? "در حال دریافت اطلاعات…" : "اطلاعات در دسترس نیست."}
+        </p>
+      ) : (
+        <>
+          {view === "home" && (
+            <div className="lobby-header" dir="ltr">
               <button
-                onClick={() => act("claim")}
-                disabled={disabled || remaining > 0}
+                className="profile-entry"
+                dir="rtl"
+                onClick={() => onView("profile")}
+                aria-label={`دربار، ${session.player.displayName}`}
               >
-                دریافت پاداش
+                <span className="profile-initial" aria-hidden="true">
+                  {Array.from(session.player.displayName.trim())[0] ?? "ح"}
+                </span>
+                <span className="profile-name">
+                  {session.player.displayName}
+                </span>
+              </button>
+              <button
+                className="balance-tile"
+                dir="rtl"
+                onClick={() => onView("wallet")}
+                aria-label={`قابل استفاده: ${n(snapshot.wallet.available)} سکه، مشاهده کیف پول`}
+              >
+                <CoinIcon />
+                <strong>{n(snapshot.wallet.available)}</strong>
               </button>
             </div>
-          </section>
+          )}
+          {view !== "home" && (
+            <button className="quiet" onClick={() => onView("home")}>
+              بازگشت به خانه
+            </button>
+          )}
+          {view === "home" && !room && (
+            <div className="play-entries">
+              <button onClick={() => onView("public")}>بارگاه شاهان</button>
+              <button className="quiet" onClick={() => onView("private")}>
+                محفل خصوصی
+              </button>
+            </div>
+          )}
           {room ? (
             <section className="panel" aria-labelledby="room-title">
               <span className="eyebrow">اتاق بازی</span>
@@ -316,7 +384,9 @@ export function Lobby({
                   : "اتاق انتظار"}
               </h2>
               <p>
-                {room.tier === null ? "بازی رایگان" : `میز ${n(room.tier)} سکه`}{" "}
+                {room.tier === null
+                  ? "بازی دوستانه رایگان"
+                  : `میز ${n(room.tier)} سکه`}{" "}
                 · {n(room.players)} از ۴ بازیکن
               </p>
               <div
@@ -365,7 +435,7 @@ export function Lobby({
             </section>
           ) : (
             <>
-              {inviteOpen && (
+              {view === "private" && inviteOpen && (
                 <section className="panel">
                   <h2>دعوت به اتاق خصوصی</h2>
                   <p>ورود پس از بررسی اعتبار دعوت و موجودی انجام می‌شود.</p>
@@ -413,75 +483,85 @@ export function Lobby({
                   </button>
                 </section>
               )}
-              <section className="tables" aria-labelledby="tables-title">
-                <div className="section-heading">
-                  <div>
-                    <span className="eyebrow">انتخاب بازی</span>
-                    <h2 id="tables-title">میزهای عمومی</h2>
+              {view === "public" && (
+                <section className="tables" aria-labelledby="tables-title">
+                  <div className="section-heading">
+                    <div>
+                      <span className="eyebrow">انتخاب بازی</span>
+                      <h2 id="tables-title">بارگاه شاهان</h2>
+                    </div>
                   </div>
-                  <span className="muted">۴ نفره</span>
-                </div>
-                {snapshot.tables.length === 0 && <p>میزی در دسترس نیست.</p>}
-                <div className="table-grid">
-                  {snapshot.tables.map((table) => (
-                    <article className="table-card" key={table.tier}>
-                      <div className="table-top">
-                        <span className="suit" aria-hidden="true">
-                          ♠
-                        </span>
-                        <h3>میز {n(table.tier)}</h3>
-                      </div>
-                      <dl>
-                        <div>
-                          <dt>ورودی</dt>
-                          <dd>{n(table.tier)}</dd>
-                        </div>
-                        <div>
-                          <dt>کل جایزه</dt>
-                          <dd>{n(table.pot)}</dd>
-                        </div>
-                        <div>
-                          <dt>سهم هر برنده</dt>
-                          <dd>{n(table.payout)}</dd>
-                        </div>
-                      </dl>
-                      <small>{n(table.waiting)} نفر در انتظار</small>
-                      <button
-                        disabled={
-                          disabled || snapshot.wallet.available < table.tier
-                        }
-                        onClick={() => act({ kind: "join", tier: table.tier })}
-                      >
-                        {snapshot.wallet.available < table.tier
-                          ? "سکه کافی نیست"
-                          : "ورود به صف"}
-                      </button>
-                    </article>
-                  ))}
-                </div>
-              </section>
-              <section className="panel private-panel">
-                <span className="eyebrow">بازی دوستانه</span>
-                <h2>اتاق خصوصی</h2>
-                <div className="actions">
-                  <button
-                    disabled={disabled}
-                    onClick={() => act({ kind: "create" })}
-                  >
-                    ساخت اتاق
-                  </button>
-                  <button
-                    className="quiet"
-                    disabled={disabled}
-                    onClick={() => {
-                      setInviteOpen(true);
-                      setError("");
-                    }}
-                  >
-                    ورود با دعوت
-                  </button>
-                </div>
-              </section>
+                  {snapshot.tables.length === 0 && <p>میزی در دسترس نیست.</p>}
+                  <div className="table-grid">
+                    {[...snapshot.tables]
+                      .sort((a, b) => a.tier - b.tier)
+                      .map((table, index) => (
+                        <article className="table-card" key={table.tier}>
+                          <div className="table-top">
+                            <span className="suit" aria-hidden="true">
+                              ♠
+                            </span>
+                            <h3>
+                              {tierNames[index] ?? `میز ${n(table.tier)}`}
+                            </h3>
+                          </div>
+                          <dl>
+                            <div>
+                              <dt>ورودی</dt>
+                              <dd>{n(table.tier)}</dd>
+                            </div>
+                            <div>
+                              <dt>کل جایزه</dt>
+                              <dd>{n(table.pot)}</dd>
+                            </div>
+                            <div>
+                              <dt>سهم هر برنده</dt>
+                              <dd>{n(table.payout)}</dd>
+                            </div>
+                          </dl>
+                          <small>{n(table.waiting)} نفر در انتظار</small>
+                          <button
+                            disabled={
+                              disabled || snapshot.wallet.available < table.tier
+                            }
+                            onClick={() =>
+                              act({ kind: "join", tier: table.tier })
+                            }
+                          >
+                            {snapshot.wallet.available < table.tier
+                              ? "سکه کافی نیست"
+                              : "ورود به صف"}
+                          </button>
+                        </article>
+                      ))}
+                  </div>
+                </section>
+              )}
+              {view === "private" && (
+                <section className="panel private-panel">
+                  <span className="eyebrow">بازی دوستانه</span>
+                  <h2>محفل خصوصی</h2>
+                  <p>بازی دعوتی رایگان و بدون تأثیر بر رتبه‌بندی است.</p>
+                  <div className="actions">
+                    <button
+                      disabled={disabled}
+                      onClick={() => act({ kind: "create" })}
+                    >
+                      ساخت اتاق
+                    </button>
+                    <button
+                      className="quiet"
+                      disabled={disabled}
+                      onClick={() => {
+                        setInviteOpen(true);
+                        setError("");
+                      }}
+                    >
+                      ورود با دعوت
+                    </button>
+                  </div>
+                </section>
+              )}
             </>
           )}
         </>

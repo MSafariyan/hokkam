@@ -1,0 +1,80 @@
+/* Primitive, semantic and component tokens for the HOKKAM interface. */
+:root {
+  --navy-950: #0a1527;
+  --navy-900: #101f36;
+  --navy-800: #192c47;
+  --navy-700: #233b58;
+  --gold-500: #c6a15b;
+  --gold-400: #d6b777;
+  --gold-600: #b18b46;
+  --burgundy-800: #581d2e;
+  --ivory-100: #fbf3e4;
+  --slate-300: #b9c5d6;
+  --slate-500: #667a93;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --motion-fast: 160ms;
+  --font-ui: "Estedad", Tahoma, "Segoe UI", system-ui, sans-serif;
+  --font-display: "Lalezar", Tahoma, "Segoe UI", system-ui, sans-serif;
+
+  color-scheme: dark;
+  --bg: var(--navy-900);
+  --surface: var(--navy-800);
+  --surface-2: var(--navy-700);
+  --text: var(--ivory-100);
+  --muted: var(--slate-300);
+  --line: var(--slate-500);
+  --gold: var(--gold-500);
+  --ink: var(--navy-900);
+  --success: #75d4a7;
+  --warning: #f2c16d;
+  --error: #ff939c;
+  --info: #92bcef;
+  --focus: var(--gold-400);
+  --button-bg: var(--gold-500);
+  --button-fg: var(--navy-900);
+  --button-hover: var(--gold-400);
+  --button-active: var(--gold-600);
+  --button-secondary-fg: var(--text);
+  --button-secondary-border: var(--line);
+  --button-secondary-hover: var(--surface-2);
+  --panel-bg: var(--surface);
+  --panel-border: var(--line);
+  --field-bg: var(--bg);
+  --field-border: var(--line);
+  --score-bg: var(--surface-2);
+  --table-bg: var(--burgundy-800);
+  --card-bg: var(--ivory-100);
+  --card-ink: var(--navy-900);
+  --card-red: #8c263e;
+  --card-border: var(--gold-500);
+  --seat-bg: var(--navy-800);
+  --seat-mark: var(--gold-400);
+  --shadow-panel: 0 8px 24px #0003;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: var(--ivory-100);
+  --surface: #fffaf1;
+  --surface-2: #eee4d4;
+  --text: var(--navy-900);
+  --muted: #43536a;
+  --line: #617188;
+  --gold: #755014;
+  --focus: #37567d;
+  --success: #17633d;
+  --warning: #755014;
+  --error: #94283a;
+  --info: #245485;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; }
+}

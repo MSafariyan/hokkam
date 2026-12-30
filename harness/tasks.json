@@ -190,10 +190,8 @@
   {
     "id": "V01",
     "title": "Design system and original logo",
-    "status": "todo",
-    "dependsOn": [
-      "P01"
-    ],
+    "status": "blocked",
+    "dependsOn": ["S01", "U02"],
     "decisions": [],
     "spec": "harness/tasks/V01.md"
   },

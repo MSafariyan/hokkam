@@ -109,6 +109,7 @@ test("four browser clients play, recover and display ledger-confirmed results", 
       const context = await browser.newContext({
         viewport:
           i === 0 ? { width: 360, height: 640 } : { width: 1280, height: 900 },
+        hasTouch: i === 0,
         ...(i === 0 ? { reducedMotion: "reduce" as const } : {}),
       });
       const page = await context.newPage();
@@ -168,6 +169,11 @@ test("four browser clients play, recover and display ledger-confirmed results", 
           `SELECT state->>'hakem' FROM game_snapshots WHERE match_id='${matchId}'`,
         ),
       );
+      const publicState = JSON.parse(
+        fixture.query(
+          `SELECT json_build_object('counts',state->'handTricks','trump',state->>'trump','hands',json_build_array(jsonb_array_length(state->'hands'->0),jsonb_array_length(state->'hands'->1),jsonb_array_length(state->'hands'->2),jsonb_array_length(state->'hands'->3))) FROM game_snapshots WHERE match_id='${matchId}'`,
+        ),
+      ) as { counts: [number, number]; trump: string | null; hands: number[] };
       for (const page of pages) {
         expect(
           await page
@@ -175,6 +181,79 @@ test("four browser clients play, recover and display ledger-confirmed results", 
             .count(),
         ).toBe(1);
         expect(await page.locator(".hakem-mark").count()).toBe(1);
+        const seat = Number(
+          await page.getByTestId("game").getAttribute("data-seat"),
+        );
+        expect(
+          await page.locator(".trick-collection.own .trick-packet").count(),
+        ).toBe(publicState.counts[seat % 2]);
+        expect(
+          await page
+            .locator(".trick-collection.opponent .trick-packet")
+            .count(),
+        ).toBe(publicState.counts[1 - (seat % 2)]);
+        const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
+        expect(
+          await page
+            .locator(".trick-collection.own .collection-label")
+            .textContent(),
+        ).toContain(fa(publicState.counts[seat % 2]!));
+        expect(
+          await page
+            .locator(".trick-collection.opponent .collection-label")
+            .textContent(),
+        ).toContain(fa(publicState.counts[1 - (seat % 2)]!));
+        expect(
+          await page.locator(".trump-indicator").getAttribute("data-suit"),
+        ).toBe(publicState.trump ?? "pending");
+        expect(await page.locator(".turn-ring").count()).toBe(1);
+        expect(
+          await page.locator(".signal-position .connection-signal").count(),
+        ).toBe(1);
+        expect(
+          await page.locator(".score-strip .connection-signal").count(),
+        ).toBe(0);
+        expect(
+          await page.locator(".signal-position").evaluate((el) => {
+            const signal = el
+              .querySelector(".connection-signal")!
+              .getBoundingClientRect();
+            const score = document
+              .querySelector(".score-strip")!
+              .getBoundingClientRect();
+            return (
+              signal.bottom <= score.top + 1 && signal.left <= score.left + 4
+            );
+          }),
+        ).toBe(true);
+        expect(await page.locator(".hakem-mark").textContent()).toBe("");
+        for (const card of await page.locator(".hand-card.unavailable").all())
+          expect(await card.getAttribute("aria-disabled")).toBe("true");
+        for (const card of await page
+          .locator(".hand-card.legal .card-face")
+          .all())
+          expect(
+            await card.evaluate((el) => getComputedStyle(el).boxShadow),
+          ).toContain("198, 161, 91");
+        expect(
+          await page.locator(".hand-panel h3, .game-heading").count(),
+        ).toBe(0);
+        for (let s = 0; s < 4; s++) {
+          const player = page.locator(`.table-player[data-seat="${s}"]`);
+          expect(await player.locator(".player-card-fan i").count()).toBe(
+            s === seat ? 0 : publicState.hands[s],
+          );
+          const role =
+            s === seat
+              ? "جایگاه شما"
+              : (s + 2) % 4 === seat
+                ? "هم‌تیمی"
+                : "حریف";
+          expect(
+            await player.locator(".seat-description").textContent(),
+          ).toContain(role);
+          expect(await player.locator(".player-label small").count()).toBe(0);
+        }
         const view = await page.evaluate(() => {
           const felt = document.querySelector(".felt")!.getBoundingClientRect();
           const center = {
@@ -244,7 +323,7 @@ test("four browser clients play, recover and display ledger-confirmed results", 
         )!;
         expect(partner.className.split(" ")).toContain("top");
         const order = (c: string) =>
-          "SHDC".indexOf(c[1]!) * 13 + "23456789TJQKA".indexOf(c[0]!);
+          "SHCD".indexOf(c[1]!) * 13 + "23456789TJQKA".indexOf(c[0]!);
         expect(view.hand.map(order)).toEqual(
           view.hand.map(order).sort((a, b) => a - b),
         );
@@ -266,6 +345,55 @@ test("four browser clients play, recover and display ledger-confirmed results", 
     );
     await pages[opening]!.locator(".trump-picker button").first().click();
     await synced(openingVersion + 1);
+    for (const [width, height] of [
+      [280, 640],
+      [320, 640],
+      [360, 740],
+      [390, 844],
+      [360, 560],
+      [360, 640],
+    ] as const) {
+      await pages[0]!.setViewportSize({ width, height });
+      const hand = await pages[0]!
+        .locator(".hand-card")
+        .evaluateAll((cards) => ({
+          count: cards.length,
+          geometry: cards.map((card) => {
+            const box = card.getBoundingClientRect();
+            const corner = card
+              .querySelector(".card-corner")!
+              .getBoundingClientRect();
+            return {
+              x: box.left,
+              y: box.top,
+              right: corner.right,
+              width: box.width,
+            };
+          }),
+          fits: document.documentElement.scrollWidth <= innerWidth,
+          fitsHeight: document.documentElement.scrollHeight <= innerHeight + 1,
+        }));
+      expect(hand.count).toBe(13);
+      expect(hand.fits).toBe(true);
+      expect(hand.fitsHeight).toBe(true);
+      expect(
+        new Set(hand.geometry.map((c) => Math.round(c.y / 10))).size,
+      ).toBeLessThanOrEqual(2);
+      for (let i = 0; i < hand.geometry.length - 1; i++)
+        expect(hand.geometry[i]!.right).toBeLessThanOrEqual(
+          hand.geometry[i + 1]!.x + 1,
+        );
+    }
+    if (process.env.V01_CAPTURE === "1") {
+      await pages[0]!.screenshot({
+        path: "harness/screenshots/V01-hand-mobile.png",
+        fullPage: true,
+      });
+      await pages[1]!.screenshot({
+        path: "harness/screenshots/V01-hand-desktop.png",
+        fullPage: true,
+      });
+    }
     expect(
       await pages[0]!
         .locator(".hand-card")
@@ -273,13 +401,22 @@ test("four browser clients play, recover and display ledger-confirmed results", 
         .evaluate((el) => getComputedStyle(el).transitionDuration),
     ).toBe("0s");
     await pages[0]!.screenshot({
-      path: "harness/screenshots/U02-mobile.png",
+      path:
+        "harness/screenshots/" +
+        (process.env.V01_CAPTURE === "1"
+          ? "V01-game-mobile.png"
+          : "U02-mobile.png"),
       fullPage: true,
     });
     await pages[1]!.screenshot({
-      path: "harness/screenshots/U02-desktop.png",
+      path:
+        "harness/screenshots/" +
+        (process.env.V01_CAPTURE === "1"
+          ? "V01-game-desktop.png"
+          : "U02-desktop.png"),
       fullPage: true,
     });
+    let capturedLegal = false;
     let recovered = false,
       rejected = false,
       rounds = false,
@@ -301,6 +438,18 @@ test("four browser clients play, recover and display ledger-confirmed results", 
       ).findIndex((v) => v === "true");
       expect(active).toBeGreaterThanOrEqual(0);
       const page = pages[active]!;
+      if (
+        process.env.V01_CAPTURE === "1" &&
+        !capturedLegal &&
+        (await pages[0]!.locator(".hand-card.legal").count()) &&
+        (await pages[0]!.locator(".hand-card.unavailable").count())
+      ) {
+        await pages[0]!.screenshot({
+          path: "harness/screenshots/V01-hand-legal-mobile.png",
+          fullPage: true,
+        });
+        capturedLegal = true;
+      }
       if (await page.locator(".trump-picker button").count())
         await page.locator(".trump-picker button").first().click();
       else {
@@ -320,6 +469,12 @@ test("four browser clients play, recover and display ledger-confirmed results", 
           }
         }
         await page.locator(".hand-card.legal").first().click();
+        if (await page.locator(".play-selected").count()) {
+          await browserExpect(
+            page.locator(".hand-card.selected"),
+          ).toHaveAttribute("aria-pressed", "true");
+          await page.locator(".play-selected").click();
+        }
       }
       await synced(version + 1);
       const nextHand = Number(
@@ -333,14 +488,22 @@ test("four browser clients play, recover and display ledger-confirmed results", 
         await checkTable();
         handIndex = nextHand;
       }
-      if (move === 1 || move === 2) {
+      if (move === 8 || move === 9) {
         await checkTable();
         await pages[0]!.screenshot({
-          path: "harness/screenshots/U02-mobile.png",
+          path:
+            "harness/screenshots/" +
+            (process.env.V01_CAPTURE === "1"
+              ? "V01-game-mobile.png"
+              : "U02-mobile.png"),
           fullPage: true,
         });
         await pages[1]!.screenshot({
-          path: "harness/screenshots/U02-desktop.png",
+          path:
+            "harness/screenshots/" +
+            (process.env.V01_CAPTURE === "1"
+              ? "V01-game-desktop.png"
+              : "U02-desktop.png"),
           fullPage: true,
         });
       }

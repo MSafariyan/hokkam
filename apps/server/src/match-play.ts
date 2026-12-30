@@ -132,6 +132,7 @@ export function matchRoom(
           : null;
       if (this.actors.get(client.sessionId) !== actor) return;
       client.send("snapshot", {
+        serverNowMs: Date.now(),
         public: {
           ...publicState,
           settlement:

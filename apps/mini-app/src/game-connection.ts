@@ -7,6 +7,7 @@ import {
 } from "@hokkam/contracts";
 import type { Room } from "@colyseus/sdk";
 import type { Session } from "./launch.js";
+import { initialSignal, recordSignal } from "./connection-quality.js";
 
 export function useGameConnection(session: Session, matchId: string) {
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(null);
@@ -16,6 +17,11 @@ export function useGameConnection(session: Session, matchId: string) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [signal, setSignal] = useState(initialSignal);
+  const [clock, setClock] = useState(() => ({
+    serverMs: Date.now(),
+    localMs: performance.now(),
+  }));
   const roomRef = useRef<Room | null>(null);
   const current = useRef<GameSnapshot | null>(null);
   const pending = useRef<PlayCommand | null>(null);
@@ -49,6 +55,8 @@ export function useGameConnection(session: Session, matchId: string) {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     let commandRetry: ReturnType<typeof setTimeout>;
+    let pingInterval: ReturnType<typeof setInterval>;
+    let pingTimeout: ReturnType<typeof setTimeout>;
     let retries = 0;
     let resyncing = false;
     let joined: Room | null = null;
@@ -58,6 +66,9 @@ export function useGameConnection(session: Session, matchId: string) {
       current.current = null;
       ackVersion.current = null;
       setSnapshot(null);
+      clearInterval(pingInterval);
+      clearTimeout(pingTimeout);
+      setSignal(initialSignal);
       setConnection(replaced ? "replaced" : "offline");
       if (!replaced)
         timer = setTimeout(
@@ -81,6 +92,21 @@ export function useGameConnection(session: Session, matchId: string) {
         room.reconnection.enabled = false;
         roomRef.current = room;
         retries = 0;
+        setSignal(initialSignal);
+        const measure = () => {
+          if (stopped || roomRef.current !== room) return;
+          let answered = false;
+          const report = (rtt: number | null) => {
+            if (answered || stopped || roomRef.current !== room) return;
+            answered = true;
+            clearTimeout(pingTimeout);
+            setSignal((old) => recordSignal(old, rtt));
+          };
+          pingTimeout = setTimeout(() => report(null), 4000);
+          room.ping((rtt) => report(rtt));
+        };
+        measure();
+        pingInterval = setInterval(measure, 10000);
         room.onMessage("snapshot", (raw: unknown) => {
           const next = parseGameSnapshot(raw);
           if (!next || next.public.matchId !== matchId) {
@@ -104,6 +130,10 @@ export function useGameConnection(session: Session, matchId: string) {
           }
           resyncing = false;
           current.current = next;
+          setClock({
+            serverMs: next.serverNowMs ?? Date.now(),
+            localMs: performance.now(),
+          });
           setSnapshot(next);
           setConnection("online");
           if (
@@ -174,6 +204,8 @@ export function useGameConnection(session: Session, matchId: string) {
       stopped = true;
       clearTimeout(timer);
       clearTimeout(commandRetry);
+      clearInterval(pingInterval);
+      clearTimeout(pingTimeout);
       roomRef.current = null;
       current.current = null;
       if (joined) void joined.leave();
@@ -206,5 +238,14 @@ export function useGameConnection(session: Session, matchId: string) {
     setNotice("");
     setAttempt((n) => n + 1);
   }, []);
-  return { snapshot, connection, notice, busy, submit, reconnect };
+  return {
+    snapshot,
+    connection,
+    signal,
+    clock,
+    notice,
+    busy,
+    submit,
+    reconnect,
+  };
 }

@@ -10,7 +10,7 @@ export function sameTeam(a: GameSeat, b: GameSeat) {
   return a % 2 === b % 2;
 }
 export function orderedHand(cards: readonly string[]) {
-  const suits = "SHDC",
+  const suits = "SHCD",
     ranks = "23456789TJQKA";
   return [...cards].sort(
     (a, b) =>

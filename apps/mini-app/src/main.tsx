@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Lobby } from "./lobby.js";
+import { Lobby, type LobbyView } from "./lobby.js";
+import { BottomNav } from "./bottom-nav.js";
+import { Brand } from "./design-ui.js";
 import {
   exchangeLaunch,
   launchRoute,
@@ -60,6 +62,7 @@ async function launch(): Promise<Session> {
 }
 
 function App() {
+  const [view, setView] = useState<LobbyView>("home");
   const [session, setSession] = useState<Session | null>(null);
   const [state, setState] = useState<"loading" | "reopen" | "unavailable">(
     "loading",
@@ -71,7 +74,11 @@ function App() {
       .then((value) => {
         if (active) {
           if (sessionExpired(value)) setState("reopen");
-          else setSession(value);
+          else {
+            if (launchRoute(value.startParam).kind === "invite")
+              setView("private");
+            setSession(value);
+          }
         }
       })
       .catch((error: unknown) => {
@@ -112,26 +119,29 @@ function App() {
   const route = launchRoute(session?.startParam);
   return (
     <section className="shell">
-      <header className="brand">
-        <span className="brand-mark" aria-hidden="true">
-          ♠
-        </span>
-        <div>
-          <span className="wordmark" lang="en" dir="ltr">
-            HOKKAM
-          </span>
-          <h1>حکام</h1>
-        </div>
-      </header>
+      {!session && <Brand />}
       {session ? (
         <>
           <Lobby
             session={session}
             route={route}
+            view={view}
+            onView={setView}
             onExpired={() => {
               launchPromise = undefined;
               setSession(null);
               setState("reopen");
+            }}
+          />
+          <BottomNav
+            profileActive={view === "profile" || view === "history"}
+            onProfile={() => {
+              setView("profile");
+              window.scrollTo({ top: 0 });
+            }}
+            onHome={() => {
+              setView("home");
+              window.scrollTo({ top: 0 });
             }}
           />
         </>
